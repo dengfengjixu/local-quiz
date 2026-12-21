@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+    颜色 token 统一入口。
+    分层约定：
+    1) brand_*   ：品牌色板，只描述品牌色本身；
+    2) semantic_*：界面语义色，布局 / drawable / 代码只引用这一层。
+    values-night/colors.xml 必须与本文件保持同名、同序、一一对应，新增 token 时两边同步。
+
+    柔和版配色 v3（低饱和 · 暖中性底色）：
+    品牌色收敛为低饱和青绿，反馈色改为砖红 / 苔绿 / 陶土橙，
+    大面积底色由冷蓝白改为暖纸白，减少高饱和色块与纯黑纯白并置造成的刺眼感。
+-->
+<resources>
+    <!-- ===== 1. 品牌色板 ===== -->
+    <!-- 主色：低饱和青绿（作为小字色时对白底仍满足 4.5:1 对比） -->
+    <color name="brand_primary">#377C6B</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#E4F0EA</color>
+    <color name="brand_on_primary_container">#2A5A4C</color>
+    <!-- 副色：陶土橙，仅作点缀 -->
+    <color name="brand_tertiary">#B98244</color>
+    <color name="brand_on_tertiary">#3B2A12</color>
+    <color name="brand_tertiary_container">#F7EEDF</color>
+    <color name="brand_on_tertiary_container">#7A5628</color>
+    <!-- 错误反馈 -->
+    <color name="brand_error">#B85450</color>
+    <color name="brand_on_error">#FFFFFF</color>
+    <color name="brand_error_container">#FAECEB</color>
+    <color name="brand_on_error_container">#8F3B37</color>
+    <!-- 正确反馈 -->
+    <color name="brand_success">#3E8360</color>
+    <color name="brand_success_container">#E8F2EC</color>
+    <color name="brand_on_success_container">#2B5C40</color>
+    <!-- ===== 2. 界面语义色（themes.xml 映射为 MD3 属性） ===== -->
+    <color name="semantic_background">#F0EEE8</color>
+    <color name="semantic_surface">#FCFBF7</color>
+    <color name="semantic_surface_variant">#EDEBE6</color>
+    <color name="semantic_on_surface">#2E3330</color>
+    <color name="semantic_on_surface_variant">#666C67</color>
+    <color name="semantic_outline">#D5D2CB</color>
+    <color name="semantic_outline_variant">#E9E6E0</color>
+    <!-- 未选 checkbox 描边 -->
+    <color name="semantic_checkbox">#C4C1BA</color>
+    <!-- 模态遮罩 -->
+    <color name="semantic_scrim">#66000000</color>
+</resources>
+<!-- 注：部分内容可能由AI生成 -->

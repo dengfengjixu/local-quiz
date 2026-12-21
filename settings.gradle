@@ -1,0 +1,23 @@
+pluginManagement {
+    repositories {
+        maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+        maven { url = uri('https://maven.aliyun.com/repository/google') }
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+    }
+    plugins {
+        id 'com.android.application' version '9.5.3'
+        id 'com.google.dagger.hilt.android' version '2.61'
+        id 'com.google.devtools.ksp' version '2.3.15'
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        maven { url = uri('https://maven.aliyun.com/repository/google') }
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+        maven { url = uri('https://maven.huaweicloud.com/repository/maven') }
+    }
+}
+
+rootProject.name = 'quiz'
+include ':app'

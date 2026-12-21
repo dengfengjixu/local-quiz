@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题：MD3 DayNight + 品牌色覆盖（1:1 映射 Web 端 CSS 变量）
+         所有属性都指定 DayNight 同名 color，确保 Light/Dark 模式下的视觉一致。
+         同时移除 android:windowBackground 主题层绘制，让 Fragment 根容器自行控制，
+         从源头避免 Overdraw 警告。 -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Primary 品牌色 -->
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorOnPrimary">@color/brand_on_primary</item>
+        <item name="colorPrimaryContainer">@color/brand_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
+        <!-- Secondary：MD3 默认派生 Primary，这里显式指定避免因 Material3 lib 版本行为差异 -->
+        <item name="colorSecondary">@color/brand_primary</item>
+        <item name="colorOnSecondary">@color/brand_on_primary</item>
+        <item name="colorSecondaryContainer">@color/brand_primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/brand_on_primary_container</item>
+        <!-- Tertiary 副色：强调标签/选中态 -->
+        <item name="colorTertiary">@color/brand_tertiary</item>
+        <item name="colorOnTertiary">@color/brand_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/brand_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/brand_on_tertiary_container</item>
+        <!-- Error 错误色 -->
+        <item name="colorError">@color/brand_error</item>
+        <item name="colorOnError">@color/brand_on_error</item>
+        <item name="colorErrorContainer">@color/brand_error_container</item>
+        <item name="colorOnErrorContainer">@color/brand_on_error_container</item>
+        <!-- Surface / 背景：主背景(semantic_background)与卡片(semantic_surface)分离，
+             edge-to-edge 下状态栏区域透出窗口背景，@null 会显示为黑色 -->
+        <item name="android:windowBackground">@color/semantic_background</item>
+        <item name="android:colorBackground">@color/semantic_background</item>
+        <item name="colorSurface">@color/semantic_surface</item>
+        <item name="colorOnSurface">@color/semantic_on_surface</item>
+        <item name="colorSurfaceVariant">@color/semantic_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/semantic_on_surface_variant</item>
+        <!-- M3 容器层级：默认是淡紫 surfaceContainer 系，弹窗/菜单会脱离品牌配色，统一收敛到卡片色 -->
+        <item name="colorSurfaceContainerLowest">@color/semantic_surface</item>
+        <item name="colorSurfaceContainerLow">@color/semantic_surface</item>
+        <item name="colorSurfaceContainer">@color/semantic_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/semantic_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/semantic_surface_variant</item>
+        <!-- Outline / 描边 -->
+        <item name="colorOutline">@color/semantic_outline</item>
+        <item name="colorOutlineVariant">@color/semantic_outline_variant</item>
+        <!-- Edge-to-edge：透明状态栏导航栏，配合 MainActivity WindowCompat -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
+        <!-- Activity 切换动画：丝滑滑动 + 渐隐（fast_out_slow_in） -->
+        <item name="android:windowAnimationStyle">@style/AppTheme.WindowAnimation</item>
+    </style>
+
+    <style name="AppTheme.WindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
+    </style>
+
+    <!-- 启动闪屏主题（SplashScreen API：Android 12+ 标准图标动画，向后兼容） -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+        <item name="windowSplashScreenBackground">@color/brand_primary</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

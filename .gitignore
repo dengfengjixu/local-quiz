@@ -1,0 +1,44 @@
+# Gradle / Android 构建产物与缓存
+.gradle/
+build/
+app/build/
+.kotlin/
+local.properties
+
+# 签名与密钥配置
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Python 脚本缓存与虚拟环境
+__pycache__/
+*.pyc
+.venv*/
+*.tflite.bak
+
+# 日志与临时文件
+*.log
+*.tmp
+.screenshots/
+
+# 编辑器与 IDE
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.iml
+*.swp
+*.swo
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# 本地环境变量
+.env
+.env.local
+.env.*.local

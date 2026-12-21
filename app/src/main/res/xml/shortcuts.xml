@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="memorize"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_memorize"
+        android:shortcutShortLabel="@string/shortcut_memorize_short"
+        android:shortcutLongLabel="@string/shortcut_memorize_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.quiz"
+            android:targetClass="app.quiz.memorize.MemorizeActivity" />
+    </shortcut>
+</shortcuts>

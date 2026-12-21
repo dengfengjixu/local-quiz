@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  资源收缩白名单：Lottie JSON 由代码 R.raw.xxx 引用，R8 内联资源常量后
+  shrinkResources 无法追踪引用，会把整个 res/raw 目录从 release 包删除，
+  导致运行时 Lottie 加载全部失败（空态/判答/庆祝动画全部空白）。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/empty,@raw/empty_bank,@raw/empty_paper,@raw/empty_weighted,@raw/celebrate,@raw/loading,@raw/answer_correct,@raw/answer_wrong" />

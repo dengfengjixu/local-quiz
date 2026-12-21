@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  云备份与设备迁移只保留轻量设置（SharedPreferences：AI 校准参数等）。
+  声明 include 后其余域默认不参与备份，因此数据库与 filesDir 都不会被上传：
+  - filesDir/banks 下是题库图片，体量常超过 Auto Backup 25MB 配额，会导致整包备份失败；
+  - 题库与进度通过应用内「题库导入 / 备份进度」文件显式导入导出。
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

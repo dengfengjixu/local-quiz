@@ -1,0 +1,555 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "c9488fd8ca526b056ba2d0b12a03e1c2",
+    "entities": [
+      {
+        "tableName": "questions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bank_id` TEXT NOT NULL, `content_hash` TEXT NOT NULL DEFAULT '', `content` TEXT, `options` TEXT, `answer` TEXT, `type` TEXT, `category` TEXT, `chapter` TEXT, `image_path` TEXT, `explain` TEXT, `search_text` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`bank_id`, `id`), FOREIGN KEY(`bank_id`) REFERENCES `question_banks`(`bank_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "options",
+            "columnName": "options",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "answer",
+            "columnName": "answer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chapter",
+            "columnName": "chapter",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imagePath",
+            "columnName": "image_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "explain",
+            "columnName": "explain",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "searchText",
+            "columnName": "search_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_questions_id",
+            "unique": false,
+            "columnNames": [
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_questions_id` ON `${TABLE_NAME}` (`id`)"
+          },
+          {
+            "name": "index_questions_bank_id_content_hash",
+            "unique": true,
+            "columnNames": [
+              "bank_id",
+              "content_hash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_questions_bank_id_content_hash` ON `${TABLE_NAME}` (`bank_id`, `content_hash`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "question_banks",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id"
+            ],
+            "referencedColumns": [
+              "bank_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "question_banks",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bank_id` TEXT NOT NULL, `uuid` TEXT NOT NULL, `name` TEXT, `category` TEXT, `question_count` INTEGER NOT NULL, `done_count` INTEGER NOT NULL DEFAULT 0, `wrong_count` INTEGER NOT NULL DEFAULT 0, `sequential_done` INTEGER NOT NULL DEFAULT 0, `weighted_done` INTEGER NOT NULL DEFAULT 0, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`bank_id`))",
+        "fields": [
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "questionCount",
+            "columnName": "question_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "doneCount",
+            "columnName": "done_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "wrongCount",
+            "columnName": "wrong_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sequentialDone",
+            "columnName": "sequential_done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "weightedDone",
+            "columnName": "weighted_done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_question_banks_uuid",
+            "unique": true,
+            "columnNames": [
+              "uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_question_banks_uuid` ON `${TABLE_NAME}` (`uuid`)"
+          }
+        ]
+      },
+      {
+        "tableName": "user_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`user_id` TEXT NOT NULL, `active_bank_id` TEXT, PRIMARY KEY(`user_id`), FOREIGN KEY(`active_bank_id`) REFERENCES `question_banks`(`bank_id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeBankId",
+            "columnName": "active_bank_id",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "user_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_user_progress_active_bank_id",
+            "unique": false,
+            "columnNames": [
+              "active_bank_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_progress_active_bank_id` ON `${TABLE_NAME}` (`active_bank_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "question_banks",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "active_bank_id"
+            ],
+            "referencedColumns": [
+              "bank_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "question_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bank_id` TEXT NOT NULL, `question_id` TEXT NOT NULL, `stats_json` TEXT, `done_once` INTEGER NOT NULL DEFAULT 0, `sequential_done` INTEGER NOT NULL DEFAULT 0, `weighted_done` INTEGER NOT NULL DEFAULT 0, `wrong_streak` INTEGER NOT NULL DEFAULT 0, `in_wrong_book` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`bank_id`, `question_id`), FOREIGN KEY(`bank_id`) REFERENCES `question_banks`(`bank_id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`bank_id`, `question_id`) REFERENCES `questions`(`bank_id`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionId",
+            "columnName": "question_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statsJson",
+            "columnName": "stats_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "doneOnce",
+            "columnName": "done_once",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sequentialDone",
+            "columnName": "sequential_done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "weightedDone",
+            "columnName": "weighted_done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "wrongStreak",
+            "columnName": "wrong_streak",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "inWrongBook",
+            "columnName": "in_wrong_book",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id",
+            "question_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "question_banks",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id"
+            ],
+            "referencedColumns": [
+              "bank_id"
+            ]
+          },
+          {
+            "table": "questions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id",
+              "question_id"
+            ],
+            "referencedColumns": [
+              "bank_id",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "question_embeddings",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bank_id` TEXT NOT NULL, `question_id` TEXT NOT NULL, `vector` BLOB NOT NULL, `cluster_id` INTEGER NOT NULL DEFAULT -1, `updated_at` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`bank_id`, `question_id`), FOREIGN KEY(`bank_id`, `question_id`) REFERENCES `questions`(`bank_id`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionId",
+            "columnName": "question_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vector",
+            "columnName": "vector",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clusterId",
+            "columnName": "cluster_id",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "-1"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id",
+            "question_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "questions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id",
+              "question_id"
+            ],
+            "referencedColumns": [
+              "bank_id",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "quiz_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bank_id` TEXT NOT NULL, `mode` TEXT NOT NULL, `chapter_key` TEXT NOT NULL, `current_index` INTEGER NOT NULL, `ids_json` TEXT NOT NULL, PRIMARY KEY(`bank_id`, `mode`, `chapter_key`), FOREIGN KEY(`bank_id`) REFERENCES `question_banks`(`bank_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterKey",
+            "columnName": "chapter_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentIndex",
+            "columnName": "current_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idsJson",
+            "columnName": "ids_json",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id",
+            "mode",
+            "chapter_key"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "question_banks",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id"
+            ],
+            "referencedColumns": [
+              "bank_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "quiz_session_results",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bank_id` TEXT NOT NULL, `mode` TEXT NOT NULL, `chapter_key` TEXT NOT NULL, `question_id` TEXT NOT NULL, `ok` INTEGER NOT NULL, PRIMARY KEY(`bank_id`, `mode`, `chapter_key`, `question_id`), FOREIGN KEY(`bank_id`) REFERENCES `question_banks`(`bank_id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`bank_id`, `question_id`) REFERENCES `questions`(`bank_id`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "bankId",
+            "columnName": "bank_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterKey",
+            "columnName": "chapter_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionId",
+            "columnName": "question_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ok",
+            "columnName": "ok",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bank_id",
+            "mode",
+            "chapter_key",
+            "question_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_quiz_session_results_bank_id_question_id",
+            "unique": false,
+            "columnNames": [
+              "bank_id",
+              "question_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_quiz_session_results_bank_id_question_id` ON `${TABLE_NAME}` (`bank_id`, `question_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "question_banks",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id"
+            ],
+            "referencedColumns": [
+              "bank_id"
+            ]
+          },
+          {
+            "table": "questions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bank_id",
+              "question_id"
+            ],
+            "referencedColumns": [
+              "bank_id",
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c9488fd8ca526b056ba2d0b12a03e1c2')"
+    ]
+  }
+}

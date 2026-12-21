@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页菜单项 ID：菜单改由 AnchoredMenu 动态构建，ID 在此集中声明 -->
+<resources>
+    <item name="action_switch_bank" type="id" />
+    <item name="action_import_bank" type="id" />
+    <item name="action_about" type="id" />
+    <item name="action_delete_bank" type="id" />
+    <item name="action_reset_bank" type="id" />
+    <item name="action_import_progress" type="id" />
+    <item name="action_export_progress" type="id" />
+</resources>

@@ -1,0 +1,19 @@
+{
+  "model": "BAAI/bge-small-zh-v1.5",
+  "version": 1,
+  "dimensions": 512,
+  "maxLength": 128,
+  "pooling": "cls",
+  "normalize": true,
+  "quantization": "dynamic-range",
+  "lowercase": true,
+  "stripAccents": true,
+  "tokens": {
+    "pad": 0,
+    "unk": 100,
+    "cls": 101,
+    "sep": 102,
+    "mask": 103
+  },
+  "createdAt": "2026-12-16 06:12:47"
+}

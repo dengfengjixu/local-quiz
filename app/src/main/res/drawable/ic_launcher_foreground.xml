@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    自适应图标前景（同时用于启动闪屏）：白色试卷卡片 + 题目横线 + 对勾。
+    内容控制在 66dp 安全圆内（各角距圆心 ≤ 33），避免圆形 / squircle 遮罩裁切。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportHeight="108"
+    android:viewportWidth="108">
+
+    <!-- 纸面投影：同形状下沉 2.5，低透明度模拟厚度 -->
+    <group android:translateY="2.5">
+        <path
+            android:fillColor="#1C0C2B24"
+            android:pathData="M39,30 H69 Q75,30 75,36 V72 Q75,78 69,78 H39 Q33,78 33,72 V36 Q33,30 39,30 Z" />
+    </group>
+
+    <!-- 白色试卷卡片 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,30 H69 Q75,30 75,36 V72 Q75,78 69,78 H39 Q33,78 33,72 V36 Q33,30 39,30 Z" />
+
+    <!-- 题目横线：两行，长度错落 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M41,42 L67,42 M41,50 L58,50"
+        android:strokeColor="#377C6B"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+
+    <!-- 对勾：更舒展的角度，重心落在卡片下半区 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,63 L51,70 L65,53"
+        android:strokeColor="#377C6B"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.5" />
+</vector>

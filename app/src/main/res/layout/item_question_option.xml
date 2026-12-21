@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/option_gap"
+    android:background="@drawable/bg_option"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="54dp"
+    android:orientation="horizontal"
+    android:padding="@dimen/option_padding">
+
+    <ImageView
+        android:id="@+id/option_checkbox"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_checkbox_unchecked" />
+
+    <!-- 选项字母标号：与解析区「正确答案：A」一一对应 -->
+    <TextView
+        android:id="@+id/option_label"
+        style="@style/TextAppearance.Quiz.OptionLabel"
+        android:layout_width="16dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_m"
+        android:gravity="center_horizontal" />
+
+    <TextView
+        android:id="@+id/option_text"
+        style="@style/TextAppearance.Quiz.Option"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_xs"
+        android:layout_weight="1" />
+</LinearLayout>

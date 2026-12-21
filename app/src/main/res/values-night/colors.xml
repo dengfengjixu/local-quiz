@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+    Dark 颜色 token，与 values/colors.xml 同名、同序、一一对应，新增 token 时两边同步。
+    分层：brand_* 品牌色板；semantic_* 界面语义色。
+
+    柔和版配色 v3 夜间：与亮色同一青绿系，前景不用纯白、底色不用纯黑，
+    压低正文字号与背景的亮度反差，长时间阅读更不刺眼。
+-->
+<resources>
+    <!-- ===== 1. 品牌色板 ===== -->
+    <color name="brand_primary">#8FCBB6</color>
+    <color name="brand_on_primary">#103029</color>
+    <color name="brand_primary_container">#22403A</color>
+    <color name="brand_on_primary_container">#B8DDD0</color>
+
+    <color name="brand_tertiary">#D6AE72</color>
+    <color name="brand_on_tertiary">#3A2A11</color>
+    <color name="brand_tertiary_container">#453521</color>
+    <color name="brand_on_tertiary_container">#E9D2AA</color>
+
+    <color name="brand_error">#DE908B</color>
+    <color name="brand_on_error">#45110F</color>
+    <color name="brand_error_container">#472B29</color>
+    <color name="brand_on_error_container">#F2C1BE</color>
+
+    <color name="brand_success">#8CC7A0</color>
+    <color name="brand_success_container">#23422F</color>
+    <color name="brand_on_success_container">#C2E4CE</color>
+
+    <!-- ===== 2. 界面语义色（themes.xml 映射为 MD3 属性） ===== -->
+    <color name="semantic_background">#17191A</color>
+    <color name="semantic_surface">#1F2223</color>
+    <color name="semantic_surface_variant">#2A2D2E</color>
+    <color name="semantic_on_surface">#E3E6E2</color>
+    <color name="semantic_on_surface_variant">#9FA5A1</color>
+    <color name="semantic_outline">#5A605C</color>
+    <color name="semantic_outline_variant">#323634</color>
+
+    <color name="semantic_checkbox">#5A605C</color>
+    <!-- 模态遮罩 -->
+    <color name="semantic_scrim">#8C000000</color>
+</resources>
