@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    文本样式 token 统一入口：
-    字号 / 字色 / 字重 / 行高集中维护，布局只负责结构与间距引用。
-    行高统一采用紧凑取值（1.15 ~ 1.3），避免中文长文本行距过大。
--->
+<!-- 文本样式 token 统一入口：字号/字色/行高集中维护；行高取紧凑值（1.15~1.3）避免中文行距过大 -->
 <resources>
 
-    <!-- 基础文本样式，以下样式均显式继承它 -->
     <style name="TextAppearance.Quiz" parent="@android:style/TextAppearance" />
 
-    <!-- ===== 答题页 ===== -->
-
-    <!-- 题干 -->
     <style name="TextAppearance.Quiz.Stem" parent="TextAppearance.Quiz">
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
@@ -19,14 +11,13 @@
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
-    <!-- 选项 -->
     <style name="TextAppearance.Quiz.Option" parent="TextAppearance.Quiz">
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
-    <!-- 选项字母标号（A/B/C/D），与「正确答案：X」使用同一坐标 -->
+    <!-- 选项标号：与「正确答案：X」对齐 -->
     <style name="TextAppearance.Quiz.OptionLabel" parent="TextAppearance.Quiz">
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
@@ -34,30 +25,24 @@
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
-    <!-- 正确答案提示行 -->
     <style name="TextAppearance.Quiz.Expected" parent="TextAppearance.Quiz">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
-    <!-- 解析正文 -->
     <style name="TextAppearance.Quiz.Explain" parent="TextAppearance.Quiz">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
 
-    <!-- 小节标题（解析标题等） -->
     <style name="TextAppearance.Quiz.SectionTitle" parent="TextAppearance.Quiz">
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
-    <!-- ===== 背题记忆页 ===== -->
-
-    <!-- 题干 -->
     <style name="TextAppearance.Memorize.Stem" parent="TextAppearance.Quiz">
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
@@ -65,50 +50,40 @@
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
-    <!-- 选项 -->
     <style name="TextAppearance.Memorize.Option" parent="TextAppearance.Quiz">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
-    <!-- 解析正文 -->
     <style name="TextAppearance.Memorize.Explain" parent="TextAppearance.Quiz">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
 
-    <!-- ===== 通用标签 ===== -->
-
-    <!-- 分类 / 题目 ID 等 chip 文本 -->
     <style name="TextAppearance.Chip" parent="TextAppearance.Quiz">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <!-- 锚定菜单项 -->
     <style name="TextAppearance.Menu.Item" parent="TextAppearance.Quiz">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- 题目 ID chip：等宽字体，随机串更易辨认 -->
+    <!-- 题目 ID chip：等宽字体便于辨认随机串 -->
     <style name="TextAppearance.Chip.Id" parent="TextAppearance.Chip">
         <item name="android:fontFamily">monospace</item>
         <item name="android:letterSpacing">0.02</item>
     </style>
 
-    <!-- 判答结果标题 -->
     <style name="TextAppearance.Quiz.Result" parent="TextAppearance.Quiz">
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
-    <!-- ===== 首页 ===== -->
-
-    <!-- 分组小标题（章节练习等） -->
     <style name="TextAppearance.SectionLabel" parent="TextAppearance.Quiz">
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
@@ -116,7 +91,6 @@
         <item name="android:letterSpacing">0.04</item>
     </style>
 
-    <!-- 首页当前题库标题 -->
     <style name="TextAppearance.Home.BankTitle" parent="TextAppearance.Quiz">
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
@@ -124,21 +98,17 @@
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
-    <!-- 题库信息 / 入口卡片：辅助说明 -->
     <style name="TextAppearance.Home.Meta" parent="TextAppearance.Quiz">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
-    <!-- 入口卡片：标题 -->
     <style name="TextAppearance.Home.EntryTitle" parent="TextAppearance.Quiz">
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
-
-    <!-- ===== 首页章节卡片 ===== -->
 
     <style name="TextAppearance.Chapter.Title" parent="TextAppearance.Quiz">
         <item name="android:textSize">16sp</item>
@@ -146,12 +116,10 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- 章节操作按钮文字 -->
     <style name="TextAppearance.Chapter.Action" parent="TextAppearance.Quiz">
         <item name="android:textSize">13sp</item>
     </style>
 
-    <!-- 题库 / 章节的已答进度说明 -->
     <style name="TextAppearance.Progress" parent="TextAppearance.Quiz">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>

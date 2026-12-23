@@ -11,12 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 备份 Repository：单题库进度备份导入导出（单文件 JSON）与原始题库 zip 包导入。
- * 依赖 BankRepository / QuestionRepository 完成建库与导题；进度恢复由 BackupManager 优先按 uuid、回退 bankId 合并。
- */
+/** 备份 Repository：单题库进度备份（JSON）与题库 zip 包导入。 */
 public final class BackupRepository {
-
     private final BackupManager backupManager;
     private final BankRepository bankRepository;
     private final QuestionRepository questionRepository;
@@ -34,7 +30,7 @@ public final class BackupRepository {
         return backupManager.exportBackup();
     }
 
-    /** 仅解析进度备份 JSON，不写 DB；同时校验数据并解析本地目标题库。 */
+    /** 仅解析并校验备份 JSON、解析本地目标题库，不写库。 */
     public BackupManager.DecodedBackup decodeBackupOnly(byte[] data) throws Exception {
         return backupManager.decodeBackupOnly(data);
     }
@@ -45,7 +41,7 @@ public final class BackupRepository {
 
     // ===== 单题库 zip 包 =====
 
-    /** 解码后的单题库包；questions 为明文 JSON，图片与 manifest 仍保留在包对象中。 */
+    /** 解码后的单题库包；questions 为明文 JSON，图片与 manifest 保留在包对象中。 */
     public static final class BankPackageData {
         public final String questionsJson;
         public final ZipQuestionPackage imagePackage;
@@ -59,7 +55,7 @@ public final class BackupRepository {
     public BankPackageData decodeBankPackage(byte[] bytes) throws Exception {
         ZipQuestionPackage imagePackage = ZipQuestionPackage.parse(bytes);
 
-        // 核心题目数据必须完整有效；任何题目解析或根节点错误都拒绝整包。
+        // 题目 JSON 必须为合法数组，否则拒绝整包。
         String questionsJson = imagePackage.questionsJson;
         try {
             JsonElement questions = JsonParser.parseString(questionsJson);
@@ -87,11 +83,7 @@ public final class BackupRepository {
         }
     }
 
-    /**
-     * 按 manifest uuid 自动导入：命中已有题库则合并，未命中则新建。
-     * 题库必须有 uuid：manifest 缺失或为空时直接拒绝；
-     * 同内容题库已存在但 uuid 不一致时拒绝导入。
-     */
+    /** 按 manifest uuid 导入：命中则合并，未命中则新建；缺 uuid 或同内容但 uuid 不一致时拒绝。 */
     public ImportResult importOrMergeBankPackage(BankPackageData data, String overrideName)
             throws Exception {
         String uuid = BankUuids.normalize(data.imagePackage.manifest.uuid);
@@ -113,7 +105,7 @@ public final class BackupRepository {
         return new ImportResult(target, merge, false);
     }
 
-    /** 新建题库并导入题目与图片；bankId 由归一化题目内容派生，保证跨设备一致。 */
+    /** 新建题库并导入题目与图片；bankId 由归一化内容派生，保证跨设备一致。 */
     public BankEntity importBankFromPackage(BankPackageData data, String overrideName, String uuid)
             throws Exception {
         String name = overrideName == null || overrideName.trim().isEmpty()
@@ -127,13 +119,13 @@ public final class BackupRepository {
             newBank.questionCount = count;
             return newBank;
         } catch (Exception e) {
-            // 避免半包导入留下空题库或仅写入一部分题目。
+            // 避免半包导入留下空题库或部分题目。
             bankRepository.deleteBank(newBank.bankId);
             throw e;
         }
     }
 
-    /** 合并题目和图片；为保护本地学习记录，合并不覆盖目标题库现有进度。 */
+    /** 合并题目和图片；不覆盖目标题库现有进度。 */
     public QuestionRepository.MergeResult mergePackageIntoBank(BankPackageData data,
             String targetBankId) throws Exception {
         BankEntity target = bankRepository.getBankById(targetBankId);
@@ -159,5 +151,4 @@ public final class BackupRepository {
             i++;
         return name + " (" + i + ")";
     }
-
 }

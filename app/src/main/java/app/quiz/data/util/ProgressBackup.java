@@ -11,44 +11,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 单题库进度备份文件（明文 JSON，纯 JVM 可单测）。
- *
- * 题库标识、导出信息、AI 校准参数与逐题进度合并到一个 JSON 对象，字段统一使用
- * 小写加下划线并拆分「当前连错次数」与「错题本标记」：
- *
- * <pre>
- * {
- *   "version": 1,
- *   "exported_at": 1730000000000,
- *   "app_version": "1.0.0",
- *   "bank": { "uuid": "…", "bank_id": "…", "name": "…" },
- *   "ai": { "a": 1.0, "b": 0.0, "samples": 42, "w": [ … ], "groups": { … } },
- *   "questions": [ {
- *     "question_id": "…",
- *     "stats_json": { … },
- *     "sequential_done": true,
- *     "weighted_done": true,
- *     "wrong_streak": 2,
- *     "in_wrong_book": true
- *   } ]
- * }
- * </pre>
- *
- * - 题目数量由 `questions` 长度推导；
- * - 逐题只写非默认字段（`sequential_done` / `weighted_done` / `wrong_streak` /
- *   `in_wrong_book` / `stats_json`）；
- * - `wrong_streak` 是当前连续答错次数，`in_wrong_book` 是错题本成员标记，两者独立；
- * - 只包含已作答题目，不包含答题会话。
+ * 单题库进度备份（明文 JSON，纯 JVM）。
+ * 字段小写下划线：bank(uuid/bank_id/name)、ai(a/b/samples/w/groups)、
+ * questions(question_id/stats_json/sequential_done/weighted_done/wrong_streak/in_wrong_book)。
+ * 逐题只写非默认字段；只含已作答题目，不含答题会话；题目数由 questions 长度推导；
+ * wrong_streak（当前连错次数）与 in_wrong_book（错题本标记）独立。
  */
 public final class ProgressBackup {
-
     /** 当前备份格式版本；仅接受该版本，字段为全小写下划线风格。 */
     public static final int VERSION = 1;
 
     private ProgressBackup() {
     }
 
-    /** 单道已做题目的进度。 */
     public static final class Question {
         /** 题目 ID（对应 questions.id） */
         public String questionId;
@@ -86,7 +61,6 @@ public final class ProgressBackup {
         }
     }
 
-    /** 解析后的备份：题库标识 + 导出信息 + 逐题进度。 */
     public static final class Backup {
         public String uuid;
         public String bankId;
@@ -97,10 +71,7 @@ public final class ProgressBackup {
         public List<Question> questions;
     }
 
-    /**
-     * 构建备份 JSON 文本。
-     * uuid 必须非空（题库具备 uuid 后才有意义），其余元数据为空时整块省略。
-     */
+    /** 构建备份 JSON；uuid 必须非空，其余元数据为空时整块省略。 */
     public static String build(String uuid, String bankId, String name, long exportedAt,
             String appVersion, Double calibrationA, Double calibrationB, Integer samples,
             List<Question> questions) {
@@ -108,7 +79,7 @@ public final class ProgressBackup {
                 samples, null, null, questions);
     }
 
-    /** 带个性化参数的完整版本：weights 为 9 维特征权重，groups 为分组偏置。 */
+    /** 带个性化参数：weights 为 9 维特征权重，groups 为分组偏置。 */
     public static String build(String uuid, String bankId, String name, long exportedAt,
             String appVersion, Double calibrationA, Double calibrationB, Integer samples,
             double[] weights, Map<String, Double> groups, List<Question> questions) {

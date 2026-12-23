@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 锚定式模态菜单：半透明遮罩铺满窗口（含系统栏），菜单卡片由 AnchoredMenu 定位到触发按钮下方 -->
+<!-- 锚定式模态菜单：遮罩铺满窗口，菜单卡片由 AnchoredMenu 定位到触发按钮下方 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/menu_overlay"

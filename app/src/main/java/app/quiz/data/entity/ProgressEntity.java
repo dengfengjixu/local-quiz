@@ -9,12 +9,8 @@ import androidx.room3.Index;
 import androidx.room3.PrimaryKey;
 
 /**
- * 用户进度实体（对应 SQLite user_progress 表，固定单行 userId="current_user"）。
- *
- * 真正的进度数据已拆为细粒度表：
- * - question_progress: 每题一行（statsJson + 完成标记 + 错题次数）
- * - quiz_sessions / quiz_session_results: 可恢复的答题会话
- * activeBankId 通过外键指向 question_banks，题库删除时由数据库置空。
+ * 用户进度（user_progress，固定单行 userId="current_user"）。
+ * activeBankId 外键指向 question_banks，题库删除时由数据库置空。
  */
 @Entity(tableName = "user_progress",
         indices = @Index(value = "active_bank_id"),

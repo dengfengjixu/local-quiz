@@ -10,21 +10,14 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
 /**
- * 题干图片在应用内部存储的管理者。
- *
- * 目录结构：filesDir/banks/<bankId>/images/<questionId>.<ext>
- * 图片按 questionID 命名，便于与后台核对；不同题库可用同一 questionID 保存不同图片。
- * 图片扩展名以文件内容识别结果为准，不信任外部传入的名称。
+ * 题干图片存储管理：filesDir/banks/<bankId>/images/<questionId>.<ext>。
+ * 扩展名以文件内容识别结果为准，不信任外部传入名称。
  */
 public final class QuestionImageStore {
-
     private static final String TAG = "QuestionImageStore";
 
-    /**
-     * 题目 ID 固定 12 位英文数字；不含路径分隔符，避免路径穿越。
-     * 旧题库包无 id 时回退的内容哈希可能全为数字或字母，因此存储层不强制混合规则。
-     */
-    private static final String SAFE_ID_PATTERN = "[A-Za-z0-9]{12}";
+    /** 题目 ID 固定 8 位英文数字（不含路径分隔符，防路径穿越）。 */
+    private static final String SAFE_ID_PATTERN = "[A-Za-z0-9]{8}";
 
     private final File rootDir;
 
@@ -41,11 +34,7 @@ public final class QuestionImageStore {
         return new File(rootDir, safeSegment(bankId) + File.separator + "images");
     }
 
-    /**
-     * 保存图片，返回绝对路径；任何失败返回 null（不抛异常，避免阻断整包导入）。
-     *
-     * 扩展名由图片内容决定；questionId 非法（含路径分隔符等）或图片损坏时拒绝写入。
-     */
+    /** 保存图片并返回绝对路径；失败返回 null（不抛异常，避免阻断导入）；questionId 非法或图片损坏时拒绝。 */
     public String saveImage(String bankId, String questionId, byte[] bytes) {
         if (bankId == null || bankId.isEmpty() || !isSafeId(questionId)) {
             return null;
@@ -66,7 +55,7 @@ public final class QuestionImageStore {
             try (FileOutputStream fos = new FileOutputStream(file)) {
                 fos.write(bytes);
             }
-            // 同题换图后删除其他扩展名的旧文件，避免残留；按文件名主干精确比较。
+            // 同题换图后按文件名主干删除其他扩展名的旧文件，避免残留。
             deleteOtherExtensions(dir, questionId, file);
             return file.getAbsolutePath();
         } catch (IOException | SecurityException e) {
@@ -74,18 +63,13 @@ public final class QuestionImageStore {
         }
     }
 
-    /**
-     * 创建图片暂存区：所有图片先写入 banks/&lt;bankId&gt;/.staging，
-     * 由调用方在数据库事务提交后再 {@link ImageStaging#commit(boolean)} 切换，
-     * 事务回滚时只丢弃暂存目录，已有图片不受影响。
-     */
+    /** 创建图片暂存区：先写入 banks/&lt;bankId&gt;/.staging，事务提交后再 commit 切换；回滚时仅丢弃暂存目录。 */
     public ImageStaging beginStaging(String bankId) {
         return new ImageStaging(bankId);
     }
 
-    /** 图片暂存区：事务内只写这里，提交后才替换/合并正式目录。 */
+    /** 图片暂存区：事务内只写暂存目录，提交后才替换/合并正式目录。 */
     public final class ImageStaging {
-
         private static final String STAGING_DIR = ".staging";
         private static final String PREVIOUS_DIR = ".previous";
 
@@ -132,11 +116,7 @@ public final class QuestionImageStore {
             }
         }
 
-        /**
-         * 数据库事务提交后调用。
-         *
-         * @param replaceExisting true 用暂存目录整体替换题库图片目录；false 逐文件合并
-         */
+        /** 事务提交后调用；replaceExisting=true 整体替换图片目录，false 逐文件合并。 */
         public void commit(boolean replaceExisting) {
             if (finished) {
                 return;
@@ -175,7 +155,7 @@ public final class QuestionImageStore {
             }
         }
 
-        /** 放弃暂存：数据库事务失败时调用，正式图片目录保持不变。 */
+        /** 放弃暂存（事务失败时调用），正式图片目录保持不变。 */
         public void discard() {
             if (finished) {
                 return;
@@ -221,12 +201,12 @@ public final class QuestionImageStore {
         return getImageFile(path) != null;
     }
 
-    /** 清理某题库的全部图片（覆盖导入前调用）。 */
+    /** 清理题库全部图片。 */
     public void deleteBankImages(String bankId) {
         deleteRecursively(imageDir(bankId));
     }
 
-    /** 删除同目录下同一题目主干、其它扩展名的旧图；keep 为本次写入的文件。 */
+    /** 删除同题目主干、其他扩展名的旧图；keep 为本次写入文件。 */
     private static void deleteOtherExtensions(File dir, String questionId, File keep) {
         File[] siblings = dir.listFiles();
         if (siblings == null) {
@@ -273,10 +253,7 @@ public final class QuestionImageStore {
         return filePath.startsWith(dirPath + File.separator);
     }
 
-    /**
-     * 识别图片格式并校验结构完整性；无法识别或明显被截断时返回 null。
-     * 仅校验文件头不足以发现截断文件，这里额外检查结束标记。
-     */
+    /** 识别图片格式并校验完整性（含结束标记，防截断）；无法识别返回 null。 */
     public static String detectImageExt(byte[] b) {
         if (b == null || b.length < 12) {
             return null;
@@ -303,7 +280,7 @@ public final class QuestionImageStore {
             return false;
         }
         int n = b.length;
-        // IEND 分块位于文件末尾：4 字节长度 + "IEND" + 4 字节 CRC
+        // IEND 分块位于末尾：4 字节长度 + "IEND" + 4 字节 CRC
         return n >= 20 && b[n - 8] == 'I' && b[n - 7] == 'E' && b[n - 6] == 'N' && b[n - 5] == 'D';
     }
 
@@ -311,7 +288,7 @@ public final class QuestionImageStore {
         if ((b[0] & 0xFF) != 0xFF || (b[1] & 0xFF) != 0xD8 || (b[2] & 0xFF) != 0xFF) {
             return false;
         }
-        // EOI 标记可能后跟少量填充，向前回溯一小段即可。
+        // EOI 可能后跟少量填充，向前回溯一小段。
         for (int i = b.length - 2; i >= Math.max(2, b.length - 128); i--) {
             if ((b[i] & 0xFF) == 0xFF && (b[i + 1] & 0xFF) == 0xD9) {
                 return true;

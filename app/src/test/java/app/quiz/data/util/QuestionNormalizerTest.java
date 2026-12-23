@@ -11,7 +11,6 @@ import java.util.Collections;
 import java.util.List;
 
 public class QuestionNormalizerTest {
-
     @Test
     public void goldenVectors_matchBackendContentHashes() {
         assertEquals("85eee9145a5d", idOf(
@@ -85,19 +84,22 @@ public class QuestionNormalizerTest {
     }
 
     @Test
-    public void stableId_acceptsTwelveMixedAlphanumericAndRejectsOthers() {
-        assertEquals("Ab12Cd34Ef56", QuestionNormalizer.normalizeStableId("  Ab12Cd34Ef56 "));
-        assertEquals("0123456789ab", QuestionNormalizer.normalizeStableId("0123456789ab"));
+    public void stableId_acceptsEightMixedAlphanumericAndRejectsOthers() {
+        assertEquals("Ab12Cd34", QuestionNormalizer.normalizeStableId("  Ab12Cd34 "));
+        assertEquals("0123456a", QuestionNormalizer.normalizeStableId("0123456a"));
         assertNull(QuestionNormalizer.normalizeStableId(null));
         assertNull(QuestionNormalizer.normalizeStableId(""));
         assertNull(QuestionNormalizer.normalizeStableId("abc"));
-        assertNull(QuestionNormalizer.normalizeStableId("q-1_A.bcdef"));
-        assertNull(QuestionNormalizer.normalizeStableId("a/bcdefghijk"));
+        assertNull(QuestionNormalizer.normalizeStableId("q-1_A.bc"));
+        assertNull(QuestionNormalizer.normalizeStableId("a/bcdefg"));
         assertNull(QuestionNormalizer.normalizeStableId("题目一题目一题目一题目"));
-        assertNull(QuestionNormalizer.normalizeStableId(repeat('a', 13)));
+        assertNull(QuestionNormalizer.normalizeStableId(repeat('a', 9)));
+        // 旧 12 位 ID 不再接受
+        assertNull(QuestionNormalizer.normalizeStableId("Ab12Cd34Ef56"));
+        assertNull(QuestionNormalizer.normalizeStableId("0123456789ab"));
         // 必须字母 + 数字混合，纯字母或纯数字均不合法
-        assertNull(QuestionNormalizer.normalizeStableId("AbCdEfGhIjKl"));
-        assertNull(QuestionNormalizer.normalizeStableId("012345678901"));
+        assertNull(QuestionNormalizer.normalizeStableId("AbCdEfGh"));
+        assertNull(QuestionNormalizer.normalizeStableId("01234567"));
     }
 
     private static String repeat(char c, int count) {

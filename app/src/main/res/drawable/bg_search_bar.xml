@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 搜索框：与卡片同语言（暖白底 + 1dp 细描边），在米白页面上有明确边界 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="?attr/colorSurface" />
     <corners android:radius="24dp" />

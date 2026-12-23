@@ -6,7 +6,6 @@ import org.junit.Test;
 
 /** 题目分组口径单元测试：语义簇 → 分类 → 章节 → 未分组。 */
 public class QuestionGroupingTest {
-
     @Test
     public void clusterIdWinsOverCategoryAndChapter() {
         assertEquals("c:7", QuestionGrouping.keyOf(7, "数学", "第一章"));

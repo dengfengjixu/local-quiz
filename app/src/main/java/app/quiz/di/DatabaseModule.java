@@ -24,20 +24,10 @@ import dagger.hilt.components.SingletonComponent;
 
 import javax.inject.Singleton;
 
-/**
- * Hilt 数据层模块：提供 AppDatabase / Gson / 各 Repository 单例。
- *
- * 按领域拆分的 Repository：
- * - BankRepository：题库 CRUD + 指纹查重
- * - QuestionRepository：题目导入/查询/搜索
- * - ProgressRepository：进度读写
- * - BackupRepository：备份导入导出
- * - QuizRepository：答题核心 + UI 快照
- */
+/** Hilt 数据层模块：提供 AppDatabase / Gson / 各 Repository 单例。 */
 @Module
 @InstallIn(SingletonComponent.class)
 public final class DatabaseModule {
-
     @Singleton
     @Provides
     public AppDatabase provideAppDatabase(@ApplicationContext Context ctx) {
@@ -127,5 +117,4 @@ public final class DatabaseModule {
     public HybridSearchRepository provideHybridSearchRepository(QuestionRepository questionRepository) {
         return new HybridSearchRepository(questionRepository);
     }
-
 }

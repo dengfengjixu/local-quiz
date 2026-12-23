@@ -31,22 +31,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
 /**
- * 答题会话 ViewModel：管理答题会话状态、判答结果与界面快照。
- * <p>
- * 设计要点：
- * <ul>
- * <li>使用 Fragment 作用域（{@code new ViewModelProvider(this)}），
- * 同实例内 mode+bankId 一致且未答完时恢复会话（可恢复会话语义）。</li>
- * <li>单一不可变 UI 状态 {@link QuizUiState}：所有派生值（进度、选项选中态、结果态、
- * 正确率）在 {@link #rebuildState()} 一次算齐，Fragment 零逻辑纯渲染。</li>
- * <li>判答单一数据源：{@code QuizRepository.submitAnswer}（Java 事务内即时落盘），
- * 返回的 expected 字段直接驱动选项正确性展示。</li>
- * <li>judge 题选项值修正映射：expected("true"/"false") ↔ value("A"/"B")。</li>
- * </ul>
+ * 答题会话 ViewModel（Fragment 作用域）：所有派生值由 {@link #rebuildState()} 一次算齐，Fragment 纯渲染；
+ * 判答以 QuizRepository.submitAnswer 为单一数据源；judge 题 expected("true"/"false") ↔ value("A"/"B")。
  */
 @HiltViewModel
 public class QuizViewModel extends ViewModel {
-
     // ===== 依赖 =====
     private final QuizRepository quizRepository;
     private final QuestionRepository questionRepository;
@@ -70,8 +59,8 @@ public class QuizViewModel extends ViewModel {
     private static final Random OPTION_RNG = new Random();
 
     /**
-     * 每题乱序选项缓存：会话内稳定，保证重渲染、判色与提交映射一致；
-     * rebuildState 可能同时跑在 main / IO 线程，用 ConcurrentHashMap + computeIfAbsent 保证单次洗牌
+     * 每题乱序选项缓存：保证重渲染、判色与提交映射一致；
+     * rebuildState 可能同时跑在 main / IO 线程，computeIfAbsent 保证单次洗牌
      */
     private final Map<String, OptionOrder> optionOrdersById = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -92,7 +81,6 @@ public class QuizViewModel extends ViewModel {
         return state;
     }
 
-
     @Inject
     public QuizViewModel(QuizRepository quizRepository, QuestionRepository questionRepository,
             ProgressRepository progressRepository,
@@ -106,18 +94,12 @@ public class QuizViewModel extends ViewModel {
 
     // ===== 会话启动 =====
 
-    /**
-     * 按 mode 启动/恢复会话（对应 store.startByMode）。
-     * 恢复条件：内存中已有同 mode + 同 bankId 的未完成会话 → 直接复用（不重新洗牌）。
-     */
+    /** 按 mode 启动/恢复会话；内存中已有同 mode + 同 bankId 的未完成会话时复用（不重新洗牌）。 */
     public void start(String quizMode, String quizBankId) {
         start(quizMode, quizBankId, null);
     }
 
-    /**
-     * 按 mode + 章节启动/恢复会话。
-     * 恢复条件：mode、bankId、chapter 全部一致且有未完成会话。
-     */
+    /** 按 mode + 章节启动/恢复会话；mode、bankId、chapter 全一致且有未完成会话时恢复。 */
     public void start(String quizMode, String quizBankId, String chapterFilter) {
         boolean canResume = quizMode.equals(mode)
                 && quizBankId.equals(bankId)
@@ -167,8 +149,7 @@ public class QuizViewModel extends ViewModel {
                     progressRepository.clearSession(effectiveBankId, quizMode, chapterFilter);
                 }
 
-                // 1. 取题目 ID 序列（Java 端洗牌 / 加权抽样 / 错题过滤）
-                // 顺序练习全部作答完成后按产品规则自动升级为权重优先
+                // 取题目 ID 序列（洗牌 / 加权抽样 / 错题过滤）；顺序练习全部作答完后自动升级为权重优先
                 String effectiveMode = quizMode;
                 QuestionSequence sequence;
                 switch (quizMode) {
@@ -203,7 +184,6 @@ public class QuizViewModel extends ViewModel {
                     return;
                 }
 
-                // 2. 装配会话（题目详情/位置/本轮结果）
                 if (applySession(effectiveMode, effectiveBankId, ids, sequence.startIndex, null,
                         chapterFilter)) {
                     // 新会话开档：题目序列只在此时写一次，后续判答只做 O(1) 更新
@@ -218,11 +198,8 @@ public class QuizViewModel extends ViewModel {
     }
 
     /**
-     * 恢复上次未完成的会话。
-     * 题目详情必须全部可加载（题库删除/导入导致 ids 失效时返回 false，由调用方清档重来）。
-     * 顺序练习会话还必须与当前章节的完整题目序列一致，不一致时按「第一道未作答题目」重新开档。
-     *
-     * @return true=恢复成功；false=会话已失效
+     * 恢复上次未完成的会话：题目详情须全部可加载，顺序练习会话还须与当前章节完整序列一致，
+     * 否则返回 false 由调用方清档重来。
      */
     private boolean restoreSavedSession(String quizMode, String effectiveBankId,
             ProgressRepository.QuizSession saved, String chapterFilter) {
@@ -237,12 +214,7 @@ public class QuizViewModel extends ViewModel {
                 chapterFilter);
     }
 
-    /**
-     * 会话装配：题目详情 + 位置 + 本轮对错，随后渲染。
-     *
-     * @param restoredResults 恢复时带入的本轮对错；新开会话传 null
-     * @return true=装配成功；false=ids 中有题目已失效（被删/题库变化）
-     */
+    /** 装配会话（题目详情 / 位置 / 本轮对错）并渲染；ids 中有题目失效时返回 false。restoredResults 新会话传 null */
     private boolean applySession(String quizMode, String effectiveBankId, List<String> ids,
             int index, Map<String, Boolean> restoredResults, String chapterFilter) {
         Map<String, QuestionEntity> qMap = buildQuestionMap(effectiveBankId, ids);
@@ -278,10 +250,7 @@ public class QuizViewModel extends ViewModel {
 
     // ===== 答题交互 =====
 
-    /**
-     * 选择/取消选项（对应 selectOption）：main 线程即时响应。
-     * single/judge → 直接覆盖；multiple → toggle（排序去重 join）。
-     */
+    /** 选择/取消选项（main 线程）：single/judge 直接覆盖，multiple 切换后排序去重 join。 */
     public void selectOption(int idx) {
         if (submitted) {
             return;
@@ -311,10 +280,7 @@ public class QuizViewModel extends ViewModel {
         rebuildState();
     }
 
-    /**
-     * 提交答案（对应 submitAnswer）：先 main 线程锁定 UI，再 IO 线程提交落盘。
-     * judge 题 payload 转 Boolean（A→true / B→false）。
-     */
+    /** 提交答案：先 main 线程锁定 UI，再 IO 线程落盘；judge 题 payload 转 true/false（A→true / B→false）。 */
     public void submit() {
         if (submitted || !canSubmit()) {
             return;
@@ -361,7 +327,7 @@ public class QuizViewModel extends ViewModel {
         });
     }
 
-    /** 下一题（对应 advanceNext）：纯内存推进，最后一题 → 完成态 */
+    /** 下一题：纯内存推进，最后一题 → 完成态 */
     public void next() {
         if (!submitted) {
             return;
@@ -485,10 +451,7 @@ public class QuizViewModel extends ViewModel {
         state.postValue(s);
     }
 
-    /**
-     * 获取当前题的乱序选项（会话内缓存）：同一题在重渲染、提交还原、判色时
-     * 必须使用同一份排列，否则展示与坐标系会错位。
-     */
+    /** 获取当前题乱序选项（会话内缓存）；重渲染、提交还原、判色必须使用同一排列，否则展示与坐标系错位。 */
     private OptionOrder optionOrder(QuestionEntity q) {
         return optionOrdersById.computeIfAbsent(q.id, k -> "judge".equals(q.type)
                 ? OptionOrder.judge(appContext.getString(R.string.judge_true),
@@ -579,10 +542,7 @@ public class QuizViewModel extends ViewModel {
 
     // ===== UI 状态快照 =====
 
-    /**
-     * 不可变 UI 状态。phase 驱动三态渲染：
-     * LOADING（转圈）/ QUESTION（题目卡）/ COMPLETE（完成页）/ EMPTY（错题为空等）。
-     */
+    /** 不可变 UI 状态；phase 驱动渲染：LOADING / QUESTION / COMPLETE / EMPTY。 */
     public static final class QuizUiState {
         public static final int PHASE_IDLE = 0;
         public static final int PHASE_LOADING = 1;

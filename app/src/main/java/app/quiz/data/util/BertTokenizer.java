@@ -8,10 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * BERT WordPiece 分词器，行为与 HuggingFace BertTokenizer 对齐：
- * 去控制字符 → 小写 + 去重音 → CJK 与标点逐字切分 → 贪心最长匹配 WordPiece。
- *
- * 仅在入库后的向量生成任务中使用，不在复习链路执行。
+ * BERT WordPiece 分词器，与 HuggingFace BertTokenizer 对齐：
+ * 去控制字符 → 小写去重音 → CJK/标点逐字切分 → 贪心最长匹配。
+ * 仅用于入库后的向量生成任务，不在复习链路执行。
  */
 public final class BertTokenizer {
     private static final String UNK_TOKEN = "[UNK]";
@@ -37,11 +36,7 @@ public final class BertTokenizer {
         this.maxLength = maxLength;
     }
 
-    /**
-     * 编码为定长 id 序列（[CLS] + 正文 + [SEP] + [PAD] 填充）。
-     *
-     * @return 有效 token 数（含特殊符号），调用方据此生成 attention mask
-     */
+    /** 编码为定长 id 序列；返回有效 token 数（含特殊符号），供生成 attention mask。 */
     public int encode(String text, int[] ids) {
         if (ids == null || ids.length != maxLength) {
             throw new IllegalArgumentException("ids 长度必须等于 maxLength");

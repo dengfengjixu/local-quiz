@@ -11,7 +11,6 @@ import java.util.Random;
 
 /** 选项乱序与展示↔原始坐标映射。 */
 public class OptionOrderTest {
-
     @Test
     public void shuffled_renumbersDisplayLettersAndKeepsText() {
         OptionOrder order = OptionOrder.shuffled(

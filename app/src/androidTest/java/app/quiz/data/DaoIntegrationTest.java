@@ -33,15 +33,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * DAO / 事务集成测试（设备 / 模拟器运行）。
- *
- * 使用内存 Room 数据库验证行级完成标记的聚合统计、会话读写与外键级联清理，
- * 为后续重构提供回归保护。
- */
+/** DAO/事务集成测试（内存 Room 数据库）：聚合统计、会话读写、外键级联清理的回归保护。 */
 @RunWith(AndroidJUnit4.class)
 public class DaoIntegrationTest {
-
     private AppDatabase db;
     private QuestionProgressDao questionProgressDao;
     private QuizSessionDao quizSessionDao;

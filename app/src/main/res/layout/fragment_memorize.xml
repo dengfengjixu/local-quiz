@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    背题记忆：loading（spinner）/ empty（搜索图标提示）/ content（RecyclerView 只读题目流）
-    顶部搜索栏吸收状态栏 inset（edge-to-edge），列表吸收导航栏 inset。
--->
+<!-- edge-to-edge：顶部搜索栏吸收状态栏 inset，列表吸收导航栏 inset -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -18,7 +15,6 @@
         app:elevation="0dp"
         app:liftOnScroll="false">
 
-        <!-- 搜索行：48dp 定高胶囊，图标与输入文字垂直居中 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -85,7 +81,7 @@
         android:clipChildren="false"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- 题目列表（快速滚动由 FastScrollBar 自绘接管，原生 4dp 句柄触摸热区过小弃用） -->
+        <!-- 原生快速滚动句柄触摸热区过小，改由 FastScrollBar 接管 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler"
             android:layout_width="match_parent"
@@ -98,15 +94,12 @@
             tools:listitem="@layout/item_memorize_question"
             tools:visibility="visible" />
 
-        <!-- 快速滚动条：24dp 全高触摸条带，拖动跟手 + 位置气泡，静止自动淡出 -->
         <app.quiz.common.FastScrollBar
             android:id="@+id/fast_scroll"
             android:layout_width="24dp"
             android:layout_height="match_parent"
             android:layout_gravity="end" />
 
-
-        <!-- loading -->
         <LinearLayout
             android:id="@+id/loading_state"
             android:layout_width="match_parent"
@@ -131,7 +124,6 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- empty：compound drawable 减少层级 -->
         <LinearLayout
             android:id="@+id/empty_state"
             android:layout_width="wrap_content"

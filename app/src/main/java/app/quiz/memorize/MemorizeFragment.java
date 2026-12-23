@@ -28,12 +28,11 @@ import dagger.hilt.android.AndroidEntryPoint;
 import java.util.List;
 
 /**
- * 背题记忆页：搜索框 300ms Handler 防抖 + RecyclerView 只读浏览 +
+ * 背题记忆页：搜索框 300ms 防抖 + RecyclerView 只读浏览 +
  * 滚动位置锚点持久化（index + offset，抵抗动态高度变化）。
  */
 @AndroidEntryPoint
 public class MemorizeFragment extends Fragment {
-
     private static final long SEARCH_DEBOUNCE_MS = 300;
     private static final String PREF_NAME = "memorize_anchor";
 
@@ -128,8 +127,7 @@ public class MemorizeFragment extends Fragment {
             return true;
         });
 
-        // 滚动锚点：仅在滚动停止时记录（首个可见项 index + 偏移）。
-        // 不在 onScrolled 每帧保存——快速滚动/拖动句柄时逐帧 apply() 会造成 SP 写入风暴。
+        // 仅在滚动停止时记录锚点（首个可见项 index + 偏移），避免拖动时逐帧写 SharedPreferences
         binding.recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView rv, int newState) {
@@ -198,10 +196,7 @@ public class MemorizeFragment extends Fragment {
         viewModel.load(bankId);
     }
 
-    /**
-     * 空态动画播放：rawRes 异步加载，组合就绪前 playAnimation 会被 Lottie 内部
-     * 忽略；组合未就绪时改走 Factory 加载回调内显式启动，时序确定。
-     */
+    /** 空态动画：组合未就绪时在 Factory 加载回调内启动，避免 playAnimation 被 Lottie 忽略。 */
     private void playEmptyAnim() {
         if (binding.emptyAnim.getComposition() != null) {
             if (!binding.emptyAnim.isAnimating())
@@ -218,10 +213,7 @@ public class MemorizeFragment extends Fragment {
                 .addFailureListener(t -> android.util.Log.e("MemorizeFragment", "空态动画加载失败", t));
     }
 
-    /**
-     * 旋转 / 分屏尺寸变化时重新绑定列表项：卡片按当前屏幕宽度切换
-     * 左题干、右选项与解析的两栏布局（Activity 声明了 configChanges，视图不会重建）。
-     */
+    /** 旋转/分屏时重新绑定列表项，卡片按当前宽度切换两栏布局（Activity 声明 configChanges，视图不重建）。 */
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);

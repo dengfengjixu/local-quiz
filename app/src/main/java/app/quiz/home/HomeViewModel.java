@@ -37,22 +37,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
 /**
- * 首页 ViewModel：UI 快照加载 + 题库切换 + 导入/导出编排。
- * <p>
- * 主要职责：
- * <ul>
- * <li>加载首页题库与进度快照 → {@link #load()}</li>
- * <li>切换题库 → {@link #switchBank(String)}（轻量 activeBankId 更新）</li>
- * <li>题库导入 → {@link #onQuestionBankImportPicked(Uri)}（原始题库 ZIP）</li>
- * <li>进度导入 → {@link #onProgressImportPicked(Uri)}（单题库进度备份 JSON）</li>
- * <li>覆盖恢复确认 → {@link #confirmRestore()}</li>
- * <li>进度导出 → {@link #onExportTargetPicked(Uri)}（SAF 导出）</li>
- * </ul>
- * 所有磁盘操作运行在单线程 IO Executor；结果经 LiveData 回到主线程。
+ * 首页 ViewModel：快照加载、题库切换、导入/导出编排。
+ * 所有磁盘操作运行在单线程 IO Executor，结果经 LiveData 回到主线程。
  */
 @HiltViewModel
 public class HomeViewModel extends ViewModel {
-
     private static final String TAG = "HomeViewModel";
 
     private final QuizRepository quizRepository;
@@ -79,16 +68,14 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<SemanticEmbeddingRepository.BankClusterStats> clusterStats =
             new MutableLiveData<>();
 
-
     /** 导入/导出重入守卫（仅进程内使用，无需驱动 UI） */
     private volatile boolean importing;
     private volatile boolean exporting;
     /** 快照加载守卫：volatile 保证多线程 happens-before */
     private volatile boolean loadingFlag;
     /**
-     * 切换题库时的同步镜像：在主线程 switchBank() 立即写入，
-     * HomeFragment 跳转答题/背题前优先读此字段，避免 LiveData postValue
-     * 异步刷新导致的「用旧 activeBank 启动新页面」竞态。
+     * 切库同步镜像：主线程 switchBank() 立即写入，跳转答题/背题前优先读此字段，
+     * 避免 LiveData postValue 异步刷新导致用旧 activeBank 启动新页面的竞态。
      */
     private volatile String pendingActiveBankId;
 
@@ -142,9 +129,7 @@ public class HomeViewModel extends ViewModel {
 
     // ===== 快照加载 =====
 
-    /**
-     * 首次进入 / data-changed 时调用：幂等（加载中跳过）。
-     */
+    /** 首次进入 / 数据变化时调用（加载中跳过）。 */
     public void load() {
         if (loadingFlag) {
             return;
@@ -352,7 +337,7 @@ public class HomeViewModel extends ViewModel {
         pendingRestore.postValue(new RestoreSummary(bankId, name, data));
     }
 
-    /** 确认覆盖恢复（对应 handleRestoreConfirm） */
+    /** 确认覆盖恢复 */
     public void confirmRestore() {
         RestoreSummary s = pendingRestore.getValue();
         if (s == null) {
@@ -381,7 +366,7 @@ public class HomeViewModel extends ViewModel {
         });
     }
 
-    /** 取消恢复（对应 handleRestoreCancel） */
+    /** 取消恢复 */
     public void cancelRestore() {
         pendingRestore.setValue(null);
         postToast(appContext.getString(R.string.restore_cancelled));
@@ -500,5 +485,4 @@ public class HomeViewModel extends ViewModel {
             this.rawBytes = rawBytes;
         }
     }
-
 }

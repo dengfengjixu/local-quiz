@@ -12,27 +12,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 用户画像：把单题权重升级为「一类题」的权重。
- *
- * 每个组聚合四个维度的特征（均为 0~1，越大越需要练）：
- * <ul>
- *   <li>f1 遗忘压力 = 组内 mean(组级紧迫度)，默认链路传入纯遗忘紧迫度 1-R，新题按最高紧迫度计；</li>
- *   <li>f2 覆盖率缺口 = 1 - 已做 / 总数；</li>
- *   <li>f3 正确率缺口 = 1 - 累计正确率，无样本时取中性 0.5；</li>
- *   <li>f4 速度惩罚 = 组内 mean(min(平均耗时 / 120, 1))，平均耗时由 totalTimeSpent / visitCount 推导。</li>
- * </ul>
- *
- * 组权重 W_g = clamp(0.40 f1 + 0.25 f3 + 0.20 f2 + 0.15 f4, 0.05, 1.0)，
- * 再按组归一得到配额 quota_g = W_g / ΣW，组内单题权重
- * w_q = (quota_g / n_g) × (0.70 + 0.30 × 局部紧迫度)。
- * 组配额只取决于组权重、与组大小无关；组内用局部紧迫度做微调。
- * f1 默认与局部紧迫度使用同一回调，也支持分别传入纯遗忘紧迫度与综合评分，
- * 避免掌握度信号在组权重与单题权重中重复计权。
- *
- * 纯 JVM 实现，不依赖 Android / Room，单测可直接验证。
+ * 用户画像：把单题权重聚合为「一类题」权重（纯 JVM）。
+ * 组权重 W_g = clamp(0.40 f1 + 0.25 f3 + 0.20 f2 + 0.15 f4, 0.05, 1.0)：
+ * f1 遗忘压力、f2 覆盖率缺口、f3 正确率缺口、f4 速度惩罚（均为 0~1）；
+ * 按组归一得配额 quota_g = W_g / ΣW，组内单题 w_q = (quota_g / n_g) × (0.70 + 0.30 × 局部紧迫度)。
+ * 组配额与组大小无关；f1 与局部紧迫度可分别传入不同口径，避免掌握度重复计权。
  */
 public final class UserProfile {
-
     private static final double W_FORGET = 0.40;
     private static final double W_ACCURACY = 0.25;
     private static final double W_COVERAGE = 0.20;
@@ -93,10 +79,7 @@ public final class UserProfile {
         return build(entries, urgency, urgency);
     }
 
-    /**
-     * 构建画像，支持组级紧迫度与组内局部紧迫度分离：
-     * groupUrgency 用于组级 f1（可用纯遗忘紧迫度），localUrgency 用于组内倍率（可用综合评分）。
-     */
+    /** 构建画像；groupUrgency 用于组级 f1，localUrgency 用于组内倍率（可分别传入不同口径）。 */
     public static UserProfile build(List<Entry> entries, LocalUrgency groupUrgency,
             LocalUrgency localUrgency) {
         if (entries == null || entries.isEmpty()) {

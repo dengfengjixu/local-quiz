@@ -14,7 +14,6 @@ import static org.junit.Assert.assertTrue;
  * 拼音转写本身依赖系统 ICU，不在 JVM 单测范围内，只覆盖可测试的纯逻辑。
  */
 public class SearchTextTest {
-
     @Test
     public void searchText_splitsCjkAndNormalizesWords() {
         assertEquals("以 上 说 法 是 正 确 的 abs 制 动",

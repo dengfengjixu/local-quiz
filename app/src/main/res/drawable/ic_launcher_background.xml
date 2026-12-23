@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标背景：品牌青绿渐变 + 左上柔光，避免大块纯色平板感 -->
+<!-- 自适应图标背景：品牌青绿渐变 + 左上柔光 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -7,7 +7,6 @@
     android:viewportHeight="108"
     android:viewportWidth="108">
 
-    <!-- 底色：左上偏亮、右下偏深的青绿渐变 -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -23,7 +22,6 @@
         </aapt:attr>
     </path>
 
-    <!-- 左上柔光：给纯色背景一点空气感 -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient

@@ -2,12 +2,8 @@ package app.quiz.data.util;
 
 import java.util.UUID;
 
-/**
- * 题库 uuid 统一入口：每个题库都必须有非空 uuid。
- * 新题库的 uuid 来自题库包 manifest，导入端只校验不生成。
- */
+/** 题库 uuid 统一入口：每个题库必须非空 uuid，导入端只校验不生成（来自 manifest）。 */
 public final class BankUuids {
-
     private BankUuids() {
     }
 

@@ -41,20 +41,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 题库导入性能 / 内存基线测试（设备或模拟器运行，仅测数据层，不触碰用户已有题库）。
- *
- * 运行方式：
- * adb shell am instrument -w \
- *   -e class app.quiz.data.ImportPerfTest \
- *   -e fixture perf_real.zip,perf_12k.zip \
- *   app.quiz.test/androidx.test.runner.AndroidJUnitRunner
- *
- * 题库 ZIP 需提前推送到 /sdcard/Android/data/app.quiz/files/perf/。
- * 结果同时打印到 logcat（前缀 IMPORT_PERF）并写入 perf/import_perf_report.txt。
+ * 题库导入性能/内存基线测试（仅测数据层，不触碰用户已有题库）。
+ * 运行：adb shell am instrument -w -e class app.quiz.data.ImportPerfTest \
+ *   -e fixture perf_real.zip,perf_12k.zip app.quiz.test/androidx.test.runner.AndroidJUnitRunner
+ * 题库 ZIP 需推送到 /sdcard/Android/data/app.quiz/files/perf/；
+ * 结果打印到 logcat（前缀 IMPORT_PERF）并写入 perf/import_perf_report.txt。
  */
 @RunWith(AndroidJUnit4.class)
 public class ImportPerfTest {
-
     private static final String TAG = "ImportPerf";
     private static final String REPORT_FILE = "import_perf_report.txt";
     /** 测试题库名称前缀，用于识别并清理中断残留（fixture 生成脚本使用同前缀）。 */
@@ -371,7 +365,7 @@ public class ImportPerfTest {
 
     // ===== 采样器 =====
 
-    /** 50ms 采样进程 PSS / Java 堆 / Native 堆，记录导入过程峰值。 */
+    /** 100ms 采样进程 PSS / Java 堆 / Native 堆，记录导入过程峰值。 */
     private static final class MemSampler extends Thread {
         volatile boolean running = true;
         long peakPssKb;

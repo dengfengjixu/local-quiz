@@ -7,11 +7,10 @@ import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
 public class MemorizeActivity extends BaseActivity {
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // 预测性返回：注册进出场滑动过渡，使返回手势预览与落页动画一致
+        // 预测性返回：注册与手势预览一致的进出场过渡
         registerPredictiveBackTransitions();
         setContentView(R.layout.activity_memorize);
 

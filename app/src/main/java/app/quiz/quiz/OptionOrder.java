@@ -9,13 +9,10 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * 选项乱序与「展示字母 ↔ 题库原始字母」映射（纯逻辑，无 Android / 数据库依赖）。
- *
- * 同一题在渲染、判色、提交还原时必须复用同一份排列，否则展示与判分坐标系会错位；
- * 调用方负责按题目 ID 缓存实例。
+ * 选项乱序与「展示字母 ↔ 题库原始字母」映射（纯逻辑）。
+ * 同一题在渲染、判色、提交还原时必须复用同一份排列，否则展示与判分坐标系错位；调用方按题目 ID 缓存。
  */
 public final class OptionOrder {
-
     /** 展示选项：label=展示字母，text=去掉序号前缀的正文 */
     public static final class Item {
         public final String label;
@@ -49,7 +46,7 @@ public final class OptionOrder {
         return new OptionOrder(items, identity, new HashMap<>(identity));
     }
 
-    /** 非判断题型：Fisher-Yates 打乱原始选项，展示字母按乱序后的位置重新编号。 */
+    /** 非判断题：Fisher-Yates 打乱原始选项，展示字母按乱序后位置重新编号。 */
     public static OptionOrder shuffled(List<String> rawOptions, Random rng) {
         int n = rawOptions == null ? 0 : rawOptions.size();
         List<Integer> order = new ArrayList<>(n);

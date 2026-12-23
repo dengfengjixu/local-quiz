@@ -9,7 +9,6 @@ import org.junit.Test;
 
 /** 进度 JSON 容错解析与 stats 结构版本。 */
 public class ProgressJsonTest {
-
     @Test
     public void parseObject_returnsEmptyForBrokenInput() {
         assertTrue(ProgressJson.parseObject(null).size() == 0);

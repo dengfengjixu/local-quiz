@@ -5,13 +5,10 @@
     <string name="shortcut_memorize_short">背题</string>
     <string name="shortcut_memorize_long">背题记忆</string>
 
-    <!-- 页面标题 -->
     <string name="home_title">答题</string>
 
-    <!-- 通用动作 -->
     <string name="action_next">下一题</string>
 
-    <!-- 首页文案 -->
     <string name="bank_count_format">%1$d 题</string>
     <string name="bank_cluster_status_embedding">语义聚类中：%1$d / %2$d 题</string>
     <string name="bank_cluster_status_clustering">语义聚类中：正在划分语义簇…</string>
@@ -44,7 +41,6 @@
     <string name="switch_bank_single_message">当前只有 1 个题库，请导入更多题库后再切换</string>
     <string name="action_import_now">立即导入</string>
 
-    <!-- 答题页文案 -->
     <string name="submit_answer_text">提交答案</string>
     <string name="quiz_index_format">%1$d / %2$d</string>
     <string name="quiz_complete">答题完成</string>
@@ -60,19 +56,16 @@
     <string name="accuracy_format">%1$d%%</string>
     <string name="quiz_empty_default">我仍然在无人问津的阴雨霉湿之地，\n和着雨音 唱着没有听众的歌曲</string>
 
-    <!-- 答题页：点击题目 ID 复制 -->
     <string name="question_id_clip_label">题目 ID</string>
     <string name="question_id_copied">已复制题目 ID：%1$s</string>
     <string name="question_id_copy_hint">点击复制题目 ID</string>
 
-    <!-- 题库管理 -->
     <string name="bank_manage_reset">重置进度</string>
     <string name="bank_manage_delete">删除题库</string>
     <string name="bank_manage_switch">切换题库</string>
     <string name="bank_delete_confirm">删除题库「%1$s」将永久删除 %2$d 道题目、已答 %3$d 题的作答记录与错题本（%4$d 题），此操作不可恢复。</string>
     <string name="bank_reset_confirm">将清空题库「%1$s」的全部学习数据：已答 %2$d / %3$d 题、错题本 %4$d 题、练习记录。此操作不可恢复。</string>
 
-    <!-- 背题记忆页文案 -->
     <string name="memorize_count_format">共 %1$d 道题目</string>
     <string name="memorize_count_search_format">找到 %1$d 道相关题目</string>
     <string name="memorize_search_clear">清除搜索</string>
@@ -80,19 +73,15 @@
     <string name="memorize_loading">加载中&#8230;</string>
     <string name="memorize_empty">没有找到相关题目</string>
 
-    <!-- 判断题固定选项 -->
     <string name="judge_true">正确</string>
     <string name="judge_false">错误</string>
 
-    <!-- 题目图片无障碍描述 -->
     <string name="question_image_desc">题干图片，点击查看大图</string>
 
-    <!-- 题库兜底名称 -->
     <string name="bank_unnamed">未命名题库</string>
     <string name="bank_name_fallback">题库</string>
     <string name="bank_name_with_count_format">%1$s（%2$d 题）</string>
 
-    <!-- 首页操作反馈 -->
     <string name="load_failed_format">加载失败：%1$s</string>
     <string name="switch_failed_format">切换失败：%1$s</string>
     <string name="bank_deleted">已删除题库</string>
@@ -100,7 +89,6 @@
     <string name="progress_reset">已重置学习进度</string>
     <string name="reset_failed_format">重置失败：%1$s</string>
 
-    <!-- 导入 / 恢复进度过程与结果 -->
     <string name="import_parsing_bank">正在解析题库包&#8230;</string>
     <string name="import_bank_is_backup">这是进度备份文件，请使用「导入进度」</string>
     <string name="import_bank_failed_format">导入题库失败：%1$s</string>
@@ -122,12 +110,10 @@
     <string name="error_detail">错误详情</string>
     <string name="restore_confirm_message_format">备份包含题库「%1$s」的练习进度。\n恢复会优先按题库 uuid 匹配本地题库（未命中回退 bankId）；本地不存在该题库时跳过，不会删除现有题库与题目。</string>
 
-    <!-- 错题练习空态 -->
     <string name="wrong_empty_hint">暂无错题</string>
     <string name="wrong_chapter_empty_hint">当前章节暂无错题</string>
     <string name="wrong_data_error_hint">错题数据异常，请重新加载题库后重试</string>
 
-    <!-- 导出反馈 -->
     <string name="export_open_target_failed">无法打开目标文件</string>
     <string name="export_done">已导出当前题库的 JSON 备份</string>
     <string name="export_failed_format">导出失败：%1$s</string>

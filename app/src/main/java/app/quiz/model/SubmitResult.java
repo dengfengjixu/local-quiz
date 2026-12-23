@@ -1,10 +1,7 @@
 package app.quiz.model;
 
-/**
- * 单次答题提交结果（类型化 DTO），由 QuizRepository.submitAnswer 返回。
- */
+/** 单次答题提交结果，由 QuizRepository.submitAnswer 返回。 */
 public final class SubmitResult {
-
     /** 是否答对 */
     public final boolean correct;
     /** 题库原始坐标系下的标准答案（single/multiple 为字母，judge 为 true/false） */

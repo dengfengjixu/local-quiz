@@ -7,7 +7,6 @@ import org.junit.Test;
 
 /** 端侧 AI 权重数学逻辑单元测试。 */
 public class AiWeightMathTest {
-
     @Test
     public void coldStartUsesFsrsOnly() {
         assertEquals(0.7, AiWeightMath.blend(0.7, 0.1, 0), 1e-9);

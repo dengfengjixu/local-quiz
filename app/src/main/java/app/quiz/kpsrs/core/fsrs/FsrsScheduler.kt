@@ -4,22 +4,11 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * FSRS-6 调度器（纯 Kotlin，无 Android Framework 依赖，可在 JVM 单测直接运行）。
- *
+ * FSRS-6 调度器（纯 Kotlin，无 Android 依赖，可在 JVM 单测运行），
  * 公式与默认参数移植自 py-fsrs 6.3.4 scheduler.py：
- * - 遗忘曲线：R(t, S) = (1 + FACTOR * t / S) ^ DECAY，DECAY = -w20，FACTOR = 0.9^(1/DECAY) - 1
- * - 初始稳定性：S0 = w[rating-1]
- * - 初始难度：D0 = w4 - e^(w5 * (rating - 1)) + 1，钳制到 [1, 10]
- * - 下次间隔：I = round(S / FACTOR * (desiredRetention^(1/DECAY) - 1))，钳制到 [1, maximumIntervalDays]
- *
- * 与 py-fsrs 的差异：本项目关闭 fuzzing（随机区间扰动），保证调度结果可解释、可复现、可测试。
- * 学习步与重学步默认 1 分钟 / 10 分钟，与 py-fsrs 默认值一致。
- *
- * @param parameters 21 个 FSRS-6 参数，默认 [FsrsParameters.DEFAULT]
- * @param desiredRetention 目标留存率，默认 0.9
- * @param learningStepsMs 学习步间隔（毫秒）
- * @param relearningStepsMs 重学步间隔（毫秒）
- * @param maximumIntervalDays 最大间隔天数
+ * R(t,S) = (1 + FACTOR * t / S) ^ DECAY，DECAY = -w20，FACTOR = 0.9^(1/DECAY) - 1；
+ * 与 py-fsrs 的差异：关闭 fuzzing（随机区间扰动），保证调度结果可解释、可复现、可测试。
+ * 学习步 / 重学步默认 1 分钟 / 10 分钟，与 py-fsrs 默认值一致。
  */
 class FsrsScheduler @JvmOverloads constructor(
     parameters: DoubleArray = FsrsParameters.DEFAULT,
@@ -28,7 +17,6 @@ class FsrsScheduler @JvmOverloads constructor(
     private val relearningStepsMs: LongArray = DEFAULT_RELEARNING_STEPS_MS,
     val maximumIntervalDays: Int = 36500,
 ) {
-
     init {
         require(parameters.size == FsrsParameters.PARAMETER_COUNT) {
             "FSRS 参数数量必须为 ${FsrsParameters.PARAMETER_COUNT}，当前 ${parameters.size}"
@@ -43,11 +31,7 @@ class FsrsScheduler @JvmOverloads constructor(
     private val decay: Double = -this.parameters[20]
     private val factor: Double = 0.9.pow(1.0 / decay) - 1.0
 
-    /**
-     * 计算卡片在当前时刻的可提取性 R。
-     *
-     * @return [0, 1]；新卡（无复习记录）返回 0
-     */
+    /** 计算当前可提取性 R，范围 [0, 1]；新卡（无复习记录）返回 0。 */
     fun retrievability(card: FsrsCard, nowMillis: Long): Double {
         val stability = card.stability ?: return 0.0
         val lastReview = card.lastReviewAt ?: return 0.0
@@ -56,9 +40,8 @@ class FsrsScheduler @JvmOverloads constructor(
     }
 
     /**
-     * 使用连续天数计算可提取性，供权重排序与 AI 特征使用。
-     * 与 [retrievability] 的区别仅在于不把时间截断为整天，避免同一天内权重完全相同、
-     * 跨天时又发生跳变；FSRS 状态推进仍使用整天口径保持与 py-fsrs 一致。
+     * 用连续天数计算 R（不截断整天），供权重排序与 AI 特征使用，避免同日权重相同、跨天跳变；
+     * FSRS 状态推进仍使用整天口径以与 py-fsrs 一致。
      */
     fun retrievabilityContinuous(card: FsrsCard, nowMillis: Long): Double {
         val stability = card.stability ?: return 0.0
@@ -67,15 +50,7 @@ class FsrsScheduler @JvmOverloads constructor(
         return (1.0 + factor * elapsedDays / stability).pow(decay)
     }
 
-    /**
-     * 按评分推进卡片状态。
-     *
-     * @param card 复习前状态
-     * @param rating 评分，取值 [FsrsRating.AGAIN]..[FsrsRating.EASY]
-     * @param nowMillis 本次复习时间（epoch 毫秒）
-     * @return 更新后的卡片；不可变对象，原对象不变
-     * @throws IllegalArgumentException 评分非法
-     */
+    /** 按评分推进卡片状态；返回新实例，评分非法抛 IllegalArgumentException。 */
     fun review(card: FsrsCard, rating: Int, nowMillis: Long): FsrsCard {
         require(FsrsRating.isValid(rating)) { "非法评分: $rating" }
 
@@ -161,10 +136,7 @@ class FsrsScheduler @JvmOverloads constructor(
         )
     }
 
-    /**
-     * 学习 / 重学状态下的下一步间隔。
-     * 与 py-fsrs 一致：步数越界且非 Again 时直接进入 Review。
-     */
+    /** 学习/重学下一步间隔；与 py-fsrs 一致：步数越界且非 Again 时进入 Review。 */
     private inline fun nextLearningInterval(
         steps: LongArray,
         step: Int?,
@@ -237,7 +209,6 @@ class FsrsScheduler @JvmOverloads constructor(
         return clampDifficulty(meanReversion)
     }
 
-    /** 合并遗忘 / 回忆两种稳定性更新。 */
     private fun nextStability(
         difficulty: Double,
         stability: Double,
@@ -285,7 +256,7 @@ class FsrsScheduler @JvmOverloads constructor(
             )
     }
 
-    /** 由稳定性推算整数天间隔，与 py-fsrs 的 round（银行家舍入）保持一致。 */
+    /** 由稳定性推算整数天间隔；用 rint 保持与 py-fsrs 的银行家舍入一致。 */
     private fun nextIntervalDays(stability: Double): Int {
         val raw = stability / factor * (desiredRetention.pow(1.0 / decay) - 1.0)
         var days = Math.rint(raw).toInt()

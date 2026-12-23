@@ -37,12 +37,11 @@ import java.util.Locale;
 import java.util.concurrent.Executor;
 
 /**
- * 首页：当前题库卡片（右上角操作菜单）+ 章节答题卡片（开始/错题）+ 背题记忆入口 +
- * 题库导入 / 进度导入（OpenDocument）/ 进度备份（CreateDocument）/ 恢复确认弹窗。
+ * 首页：当前题库卡片（右上角操作菜单）+ 章节答题卡片（开始/错题）+ 背题入口 +
+ * 题库/进度导入（OpenDocument）/ 进度备份（CreateDocument）/ 恢复确认弹窗。
  */
 @AndroidEntryPoint
 public class HomeFragment extends Fragment {
-
     @Inject
     @app.quiz.di.DiskIO
     Executor diskIO;
@@ -102,8 +101,6 @@ public class HomeFragment extends Fragment {
 
         // 右上角全局菜单（当前题库操作 + 题库切换/导入 + 关于）
         binding.btnMore.setOnClickListener(v -> showMoreMenu(v));
-
-        // 模式卡点击通过 inflate 时 setOnClickListener 设置，此处无需额外绑定
 
         viewModel.getSnapshot().observe(getViewLifecycleOwner(), this::render);
         viewModel.getChapters().observe(getViewLifecycleOwner(), this::renderChapters);
@@ -271,7 +268,7 @@ public class HomeFragment extends Fragment {
         return getString(R.string.bank_cluster_status_pending, stats.clustered, stats.total);
     }
 
-    // ========= 章节答题卡片：按 chapter 分组，每章节一张卡 =========
+    // ========= 章节答题卡片 =========
 
     private void renderChapters(java.util.List<app.quiz.model.ChapterUi> chapterList) {
         if (binding == null)
@@ -332,7 +329,7 @@ public class HomeFragment extends Fragment {
         startActivity(intent);
     }
 
-    // ========= 右上角全局菜单：当前题库操作 + 切换题库 / 导入题库 / 关于 =========
+    // ========= 右上角全局菜单 =========
     private void showMoreMenu(View anchor) {
         dismissOpenMenu();
         List<AnchoredMenu.Item> items = new ArrayList<>();
@@ -398,12 +395,7 @@ public class HomeFragment extends Fragment {
         startActivity(intent);
     }
 
-    /**
-     * 跳转答题/背题前解析目标 bankId：
-     * 1) 优先使用 switchBank 同步写入的 mirror（避免 LiveData 异步刷新竞态）；
-     * 2) 否则回退到当前 render() 缓存的 activeBank；
-     * 3) 最后回退到 snapshot 中的 activeBankId。
-     */
+    /** 跳转答题/背题前解析目标 bankId：优先 switchBank 同步镜像（避免 LiveData 异步刷新竞态），其次 activeBank，最后 snapshot.activeBankId。 */
     private String resolveNavigateBankId() {
         String pending = viewModel.getPendingActiveBankId();
         if (pending != null && !pending.isEmpty())
@@ -452,10 +444,7 @@ public class HomeFragment extends Fragment {
                         requireContext(), R.color.brand_error));
     }
 
-    /**
-     * 备份默认文件名：backup_题库名_yyyyMMdd-HHmmss.json。
-     * 题库名中的路径分隔符、通配符等非法字符统一替换为下划线，并限制长度避免超长文件名。
-     */
+    /** 备份文件名 backup_题库名_yyyyMMdd-HHmmss.json；题库名中的非法文件名字符替换为下划线并限长 40。 */
     private String buildBackupFileName() {
         String name = activeBank != null && activeBank.name != null ? activeBank.name.trim() : "";
         if (name.isEmpty())
@@ -497,10 +486,7 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    /**
-     * 连续快速点击触发按钮时，先关掉已打开的菜单：
-     * 避免上一层的遮罩与卡片残留在宿主上，也避免旧实例引用被覆盖后无法关闭。
-     */
+    /** 快速连点时先关闭已打开菜单，避免遮罩/卡片残留或旧实例引用被覆盖后无法关闭。 */
     private void dismissOpenMenu() {
         if (menuOverlay != null) {
             menuOverlay.dismiss();

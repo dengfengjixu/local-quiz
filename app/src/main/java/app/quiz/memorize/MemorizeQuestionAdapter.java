@@ -17,18 +17,17 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.quiz.R;
 import app.quiz.data.entity.QuestionEntity;
 import app.quiz.common.InlineMarkdown;
+import app.quiz.common.QuestionIdCopy;
 import app.quiz.common.QuestionImageLoader;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 背题记忆列表适配器（只读浏览）：
- * 题型/分类 chip + questionID + 题干 + 选项列表（正确项绿色高亮）。
+ * 背题列表适配器（只读）：分类 chip + questionID + 题干 + 选项（正确项绿色高亮）+ 解析。
  * 选项行运行时动态 inflate，避免多层嵌套 RecyclerView。
  */
 public final class MemorizeQuestionAdapter extends RecyclerView.Adapter<MemorizeQuestionAdapter.VH> {
-
     private final List<MemorizeViewModel.Item> data = new ArrayList<>();
 
     // 选项背景缓存：常规/正确各一份，避免滚动复用时每次 bind 重建 GradientDrawable
@@ -67,6 +66,7 @@ public final class MemorizeQuestionAdapter extends RecyclerView.Adapter<Memorize
         }
 
         h.idChip.setText(q.id);
+        QuestionIdCopy.bind(h.idChip, q.id);
         // 题干前缀题号（列表内序号，从 1 开始）；concat 保留 InlineMarkdown 的 span 样式
         h.content.setText(android.text.TextUtils.concat((position + 1) + ". ",
                 InlineMarkdown.render(q.content)));
@@ -86,7 +86,6 @@ public final class MemorizeQuestionAdapter extends RecyclerView.Adapter<Memorize
             h.optionContainer.addView(row);
         }
 
-        // 解析：无内容时隐藏整块
         boolean hasExplain = q.explain != null && !q.explain.trim().isEmpty();
         h.explainBlock.setVisibility(hasExplain ? View.VISIBLE : View.GONE);
         if (hasExplain) {

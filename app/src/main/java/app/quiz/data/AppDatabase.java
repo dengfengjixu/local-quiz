@@ -31,17 +31,9 @@ import kotlin.Unit;
 import kotlin.coroutines.Continuation;
 
 /**
- * Room 数据库。
- *
- * questions_fts 通过 raw SQL 创建（Room @Fts4 不支持 FTS5）：
- * - 普通 FTS5 表仅索引 questions.search_text，rowid 与 questions.rowid 一一对应
- * - INSERT/UPDATE/DELETE 触发器自动同步索引
- * - search_text 与 MATCH 查询统一由 SearchTokenizer 切分，支持 CJK 单字与词中检索
- * - 使用应用内置 SQLite，保证不同系统镜像上的 FTS5 行为一致
- *
- * 版本 1：当前 schema 基线（题库 uuid NOT NULL、全链路外键级联、题库级进度计数缓存、
- * 唯一 content_hash）。
- * 修改表结构时必须递增版本号并补充对应 schema 快照。
+ * Room 数据库。questions_fts 由 raw SQL 创建（Room @Fts4 不支持 FTS5），rowid 对应 questions.rowid，
+ * 由触发器同步；使用内置 SQLite 保证 FTS5 行为一致。
+ * 修改表结构必须递增版本号并补充 schema 快照。
  */
 @Database(entities = { QuestionEntity.class, BankEntity.class,
         ProgressEntity.class,
@@ -49,7 +41,6 @@ import kotlin.coroutines.Continuation;
         QuizSessionEntity.class, QuizSessionResultEntity.class },
         version = 1, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
-
     private static volatile AppDatabase INSTANCE;
 
     public abstract QuestionDao questionDao();
@@ -84,7 +75,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                 @Override
                                 public Object onDestructiveMigration(@NonNull SQLiteConnection db,
                                         @NonNull Continuation<? super Unit> continuation) {
-                                    // Room 不负责手工虚拟表与触发器，破坏性升级后必须显式重建。
+                                    // Room 不管理手工虚拟表与触发器，破坏性升级后须显式重建。
                                     rebuildFts5Table(db);
                                     return Unit.INSTANCE;
                                 }
@@ -103,7 +94,7 @@ public abstract class AppDatabase extends RoomDatabase {
         return INSTANCE;
     }
 
-    /** 保留原 Repository 的同步事务调用形式，由 Room 3 官方阻塞桥接执行。 */
+    /** 同步事务调用，由 Room 3 阻塞桥接执行。 */
     @SuppressLint("RestrictedApi")
     public static void runInTransaction(RoomDatabase database, Runnable block) {
         DBUtil.performInTransactionBlocking(database, () -> {
@@ -112,7 +103,7 @@ public abstract class AppDatabase extends RoomDatabase {
         });
     }
 
-    /** 删除旧结构后重建普通 FTS5 表、rowid 触发器及当前题目的完整索引。 */
+    /** 删除旧结构后重建 FTS5 表、触发器及全量索引。 */
     static void rebuildFts5Table(@NonNull SQLiteConnection db) {
         dropFts5Objects(db);
         createFts5Table(db);
@@ -155,7 +146,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         "SELECT rowid, search_text FROM questions;");
     }
 
-    /** 手工 FTS 对象不完整或索引行数与题目表不一致时按当前 questions 数据重建。 */
+    /** FTS 对象不完整或行数不一致时重建索引。 */
     private static void ensureFts5Table(@NonNull SQLiteConnection db) {
         try (SQLiteStatement statement = db.prepare(
                 "SELECT COUNT(*) FROM sqlite_master WHERE " +
@@ -169,7 +160,7 @@ public abstract class AppDatabase extends RoomDatabase {
         rebuildFts5Table(db);
     }
 
-    /** FTS 索引行数与题目表一致才视为完整，缺行或残留均触发全量重建。 */
+    /** FTS 行数与题目表一致才视为完整，否则全量重建。 */
     private static boolean ftsRowCountMatchesQuestions(@NonNull SQLiteConnection db) {
         try (SQLiteStatement questions = db.prepare("SELECT COUNT(*) FROM questions");
                 SQLiteStatement fts = db.prepare("SELECT COUNT(*) FROM questions_fts")) {

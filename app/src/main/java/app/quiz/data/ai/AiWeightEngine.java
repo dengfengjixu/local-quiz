@@ -26,22 +26,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
 
 /**
  * 端侧 AI 权重引擎。
- *
- * 内置 TFLite 小模型输出答对概率 logit，再叠加本地在线学习得到的校准参数 a / b：
- *   p = sigmoid(a * logit + b)
- *   AI 权重 = 1 - p
- *
- * 最终权重由 {@link AiWeightMath#blend(double, double, int)} 与 FSRS 权重加权融合：
- * 冷启动阶段完全使用 FSRS，随着题库样本增加，AI 权重占比最高升至 35%。
- *
- * 所有个性化状态（a / b / 样本数 / 9 维特征权重 / 分组偏置）均按题库独立保存，
- * 新题库不会继承其它题库的 α 或校准参数，恢复某个题库的备份也不会影响其它题库。
- *
- * 模型缺失、加载失败或输入输出异常时自动回退 FSRS，不阻断答题流程。
+ * 内置 TFLite 模型输出 logit z，叠加在线学习校准 a/b：p = sigmoid(a·z + b)，AI 权重 = 1 - p；
+ * 再经 {@link AiWeightMath#blend(double, double, int)} 与 FSRS 权重融合（冷启动纯 FSRS，最高 35% AI）。
+ * 个性化状态（a/b/样本数/9 维特征权重/分组偏置）按题库独立保存与恢复。
+ * 模型缺失、加载失败或推理异常时自动回退 FSRS，不阻断答题。
  */
 @Singleton
 public final class AiWeightEngine {
-
     private static final String TAG = "AiWeightEngine";
     private static final String MODEL_ASSET = "ai/weight_model.tflite";
     private static final String PREFS_NAME = "ai_weight";
@@ -224,10 +215,7 @@ public final class AiWeightEngine {
 
     // ===== 融合与在线学习 =====
 
-    /**
-     * 融合权重（按题库计算 α 与使用该题库自己的 a/b/w/groups）：
-     * 新题库没有样本时直接返回 FSRS 权重，不触发模型推理。
-     */
+    /** 融合权重（使用该题库自己的 a/b/w/groups）；新题库无样本时直接返回 FSRS 权重，不触发推理。 */
     public double blendWeight(JsonObject stats, long now, double fsrsWeight, String groupKey,
             String bankId) {
         double base = Double.isFinite(fsrsWeight)
@@ -276,10 +264,7 @@ public final class AiWeightEngine {
         return AiWeightMath.blend(base, aiWeight, count);
     }
 
-    /**
-     * 用答题前状态与真实结果更新指定题库的个性化参数（a / b / 组偏置 / 9 维特征权重）。
-     * 必须在答题结果确定后调用；模型不可用时静默跳过。
-     */
+    /** 用答题前状态与真实结果更新指定题库个性化参数；须在答题结果确定后调用，模型不可用时静默跳过。 */
     public void learn(JsonObject preAnswerStats, long now, boolean correct, String groupKey,
             String bankId) {
         String key = normalizeBankId(bankId);
@@ -313,7 +298,7 @@ public final class AiWeightEngine {
 
     // ===== 备份与恢复 =====
 
-    /** 指定题库的校准系数 a；未知题库返回默认值 1.0。 */
+    /** 指定题库的校准系数 a，未知题库返回 1.0。 */
     public double calibrationA(String bankId) {
         synchronized (lock) {
             BankCalibration state = bankStates.get(normalizeBankId(bankId));
@@ -321,7 +306,7 @@ public final class AiWeightEngine {
         }
     }
 
-    /** 指定题库的校准系数 b；未知题库返回默认值 0.0。 */
+    /** 指定题库的校准系数 b，未知题库返回 0.0。 */
     public double calibrationB(String bankId) {
         synchronized (lock) {
             BankCalibration state = bankStates.get(normalizeBankId(bankId));
@@ -354,12 +339,7 @@ public final class AiWeightEngine {
         }
     }
 
-    /**
-     * 从备份恢复指定题库的个性化参数：仅当备份样本数多于本地该题库样本数时才覆盖。
-     * 只替换目标题库状态，不影响其它题库的参数与样本计数。
-     *
-     * @return 是否实际写入
-     */
+    /** 从备份恢复指定题库参数：仅当备份样本数多于本地时覆盖，不影响其它题库。@return 是否实际写入 */
     public boolean restoreCalibration(String bankId, double a, double b, double[] weights,
             Map<String, Double> groups, int sampleCount) {
         String key = normalizeBankId(bankId);

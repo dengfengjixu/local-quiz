@@ -33,21 +33,12 @@ import java.util.TreeSet;
 
 /**
  * 权重模块分析执行器（JUnit 形式，供 scripts/weight_analysis.py 调用）。
- *
- * 输入：app/build/weight-analysis/snapshot.json（由脚本从真机数据库导出，只读）。
- * 输出：app/build/weight-analysis/result.json，覆盖 FSRS / 一类题画像 / Fenwick 抽样 / 端侧 AI 四层指标。
- *
- * 说明：
- * <ul>
- *   <li>真实部分：题库结构（题目、章节、分类、语义簇）、已有进度、AI 校准参数；</li>
- *   <li>模拟部分：设备上尚无答题记录，学习轨迹用确定性伪随机器模拟，
- *       但每一次判答都走真实的 WeightCalculator（updateQuestionStats + applyCorrectness）；</li>
- *   <li>TFLite 推理依赖 Android 运行时，JVM 单测无法执行，AI 层只验证 AiWeightMath 数学契约。</li>
- * </ul>
- * 快照缺失时自动跳过，不影响常规单测。
+ * 输入 app/build/weight-analysis/snapshot.json（真机导出，只读），输出同目录 result.json，
+ * 覆盖 FSRS / 画像 / 抽样 / 端侧 AI 四层指标。
+ * 真机无进度时用确定性伪随机模拟轨迹，判答走真实 WeightCalculator；AI 层仅验证 AiWeightMath 数学契约。
+ * 快照缺失时自动跳过。
  */
 public class WeightModuleAnalysisTest {
-
     private static final long DAY = 86_400_000L;
     private static final int TRIALS = 10_000;
 

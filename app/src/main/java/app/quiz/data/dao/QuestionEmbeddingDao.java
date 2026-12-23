@@ -19,7 +19,7 @@ public interface QuestionEmbeddingDao {
     @Query("SELECT * FROM question_embeddings ORDER BY bank_id, question_id")
     List<QuestionEmbeddingEntity> getAll();
 
-    /** 只取聚类结果，供权重分组的语义簇口径使用（不加载向量 BLOB）。 */
+    /** 只取聚类结果（不加载向量 BLOB）。 */
     @Query("SELECT question_id AS questionId, cluster_id AS clusterId " +
             "FROM question_embeddings WHERE bank_id = :bankId")
     List<ClusterRow> getClusterRows(String bankId);
@@ -28,11 +28,11 @@ public interface QuestionEmbeddingDao {
     @Query("SELECT COUNT(*) FROM question_embeddings WHERE bank_id = :bankId AND cluster_id >= 0")
     int countClustered(String bankId);
 
-    /** 已形成的语义簇数量，供首页展示聚类结果。 */
+    /** 已形成的语义簇数量。 */
     @Query("SELECT COUNT(DISTINCT cluster_id) FROM question_embeddings WHERE bank_id = :bankId AND cluster_id >= 0")
     int countClusterGroups(String bankId);
 
-    /** 题目与所属语义簇投影。 */
+    /** 题目与语义簇投影。 */
     class ClusterRow {
         public String questionId;
         public int clusterId;

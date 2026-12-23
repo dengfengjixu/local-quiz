@@ -1,23 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 统一间距规范：4dp 基准栅格 -->
+    <!-- 间距规范：4dp 基准栅格 -->
     <dimen name="space_xs">4dp</dimen>
     <dimen name="space_s">8dp</dimen>
     <dimen name="space_m">12dp</dimen>
     <dimen name="space_l">16dp</dimen>
     <dimen name="space_xl">20dp</dimen>
 
-    <!-- 统一圆角规范 -->
     <dimen name="radius_card">14dp</dimen>
     <dimen name="radius_pill">18dp</dimen>
 
-    <!-- 首页模块卡片 -->
     <dimen name="home_card_gap">10dp</dimen>
     <dimen name="home_card_padding">16dp</dimen>
     <dimen name="home_icon_tile">44dp</dimen>
     <dimen name="home_icon_tile_padding">10.5dp</dimen>
 
-    <!-- 答题 / 背题组件（文字样式见 styles.xml 的 TextAppearance.*） -->
+    <!-- 答题/背题组件（文字样式见 styles.xml 的 TextAppearance.*） -->
     <dimen name="option_padding">14dp</dimen>
     <dimen name="option_gap">10dp</dimen>
     <dimen name="memorize_option_padding">12dp</dimen>

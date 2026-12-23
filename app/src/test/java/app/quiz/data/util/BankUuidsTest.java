@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class BankUuidsTest {
-
     @Test
     public void normalize_trimsAndTreatsBlankAsNull() {
         assertNull(BankUuids.normalize(null));

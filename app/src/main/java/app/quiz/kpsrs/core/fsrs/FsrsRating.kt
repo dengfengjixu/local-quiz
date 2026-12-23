@@ -1,15 +1,7 @@
 package app.quiz.kpsrs.core.fsrs
 
-/**
- * FSRS 四档评分，取值与 py-fsrs 的 Rating 枚举保持一致。
- *
- * - [AGAIN] = 1：完全忘记
- * - [HARD] = 2：困难
- * - [GOOD] = 3：良好
- * - [EASY] = 4：简单
- */
+/** FSRS 四档评分，取值与 py-fsrs 的 Rating 枚举一致（1=AGAIN…4=EASY）。 */
 object FsrsRating {
-
     const val AGAIN = 1
     const val HARD = 2
     const val GOOD = 3

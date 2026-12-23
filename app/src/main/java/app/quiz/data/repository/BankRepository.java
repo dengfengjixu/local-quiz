@@ -15,11 +15,8 @@ import app.quiz.data.util.JsonImporter;
 import app.quiz.data.util.PinyinSearchIndex;
 import app.quiz.data.util.QuestionNormalizer;
 
-/**
- * 题库 Repository：题库 CRUD + 内容指纹查重。
- */
+/** 题库 Repository：CRUD + 内容指纹查重。 */
 public final class BankRepository {
-
     private static final String PROGRESS_USER_ID = "current_user";
 
     private final BankDao bankDao;
@@ -51,16 +48,13 @@ public final class BankRepository {
         return normalized == null ? null : bankDao.getByUuid(normalized);
     }
 
-    /** 按归一化题目内容查找题库；未命中返回 null。 */
+    /** 按归一化内容查找题库；未命中返回 null。 */
     public BankEntity findBankByContent(String questionsJson) throws IOException {
         List<QuestionNormalizer.NormalizedItem> normalized = jsonImporter.parseNormalized(questionsJson);
         return bankDao.getById(QuestionNormalizer.computeFingerprint(normalized));
     }
 
-    /**
-     * 按归一化题目内容创建题库。相同原始题库跨设备导入会得到相同 bankId，
-     * 题目顺序、选项顺序及大小写/空白差异不影响内容指纹。
-     */
+    /** 按归一化内容创建题库：bankId 为内容指纹（忽略题序、选项序及大小写/空白差异），保证跨设备一致。 */
     public BankEntity createBankFromContent(String name, String category, String questionsJson,
             String uuid) throws IOException {
         String trimmed = name == null ? "" : name.trim();
@@ -100,8 +94,7 @@ public final class BankRepository {
 
     public void deleteBank(String bankId) {
         AppDatabase.runInTransaction(database, () -> {
-            // 题库 → 题目 / 进度 / 会话 / 会话结果 / 向量均由外键 ON DELETE CASCADE 自动清理；
-            // user_progress.active_bank_id 由外键 ON DELETE SET NULL 置空。
+            // 题目 / 进度 / 会话 / 向量由外键级联清理；user_progress.active_bank_id 置空。
             bankDao.deleteById(bankId);
 
             ProgressEntity progress = progressDao.getById(PROGRESS_USER_ID);

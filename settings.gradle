@@ -1,21 +1,40 @@
 pluginManagement {
+    def kspVersion = '2.3.15'
     repositories {
-        maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
-        maven { url = uri('https://maven.aliyun.com/repository/google') }
-        maven { url = uri('https://maven.aliyun.com/repository/public') }
+        // CI 环境直连官方仓库，避免阿里云镜像对新版本插件返回 502
+        if (System.getenv('CI') != 'true') {
+            maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+        }
+        gradlePluginPortal()
+        google()
+        mavenCentral()
     }
     plugins {
         id 'com.android.application' version '9.5.3'
         id 'com.google.dagger.hilt.android' version '2.61'
-        id 'com.google.devtools.ksp' version '2.3.15'
+        id 'com.google.devtools.ksp' version kspVersion
+    }
+    resolutionStrategy {
+        eachPlugin {
+            // KSP 的 plugin marker 在镜像上不稳定，直接映射到实现模块
+            if (requested.id.id == 'com.google.devtools.ksp') {
+                useModule "com.google.devtools.ksp:symbol-processing-gradle-plugin:${kspVersion}"
+            }
+        }
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        maven { url = uri('https://maven.aliyun.com/repository/google') }
-        maven { url = uri('https://maven.aliyun.com/repository/public') }
-        maven { url = uri('https://maven.huaweicloud.com/repository/maven') }
+        if (System.getenv('CI') != 'true') {
+            maven { url = uri('https://maven.aliyun.com/repository/google') }
+            maven { url = uri('https://maven.aliyun.com/repository/public') }
+            maven { url = uri('https://maven.huaweicloud.com/repository/maven') }
+        }
+        google()
+        mavenCentral()
     }
 }
 

@@ -13,17 +13,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 轻量混合检索：不引入 embedding 模型，零额外体积。
- *
- * 三个召回通道：
- * 1. 关键词通道（FTS5 + 自定义 CJK 切分，由 QuestionRepository 提供），
- *    再按「短语 > 题干 > 分类 > 选项」启发式重排；
- * 2. bigram 模糊通道：关键词结果过少时启用，对题库题目计算查询的字符二元组
- *    Dice 相似度，兜底漏字 / 词序变化 / 轻微错别字；
- * 3. 两路结果用加权 RRF 融合（k=60），只依赖排名，无需归一化分数量纲。
+ * 轻量混合检索：关键词通道（FTS5 + 启发式重排）+ bigram Dice 模糊通道（关键词不足时启用），
+ * 两路结果用加权 RRF（k=60）融合，只依赖排名，无需归一化分数量纲。
  */
 public final class HybridSearchRepository {
-
     private static final int RRF_K = 60;
     private static final double LEXICAL_WEIGHT = 0.7;
     private static final double FUZZY_WEIGHT = 0.3;
@@ -40,10 +33,7 @@ public final class HybridSearchRepository {
         this.questionRepository = questionRepository;
     }
 
-    /**
-     * 混合搜索；关键词结果不足时自动追加 bigram 模糊召回。
-     * 必须在后台线程调用。
-     */
+    /** 混合搜索；关键词结果不足时追加 bigram 模糊召回。必须在后台线程调用。 */
     public List<QuestionEntity> search(String bankId, String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
         if (query.isEmpty())
@@ -92,10 +82,7 @@ public final class HybridSearchRepository {
         return out;
     }
 
-    /**
-     * bigram 模糊召回：对当前题库题目计算查询的字符二元组 Dice 相似度。
-     * 仅在关键词结果稀缺时调用，因此无需缓存，直接全量扫描。
-     */
+    /** bigram 模糊召回：按字符二元组 Dice 相似度全量扫描题库（仅关键词结果稀缺时调用）。 */
     private List<FuzzyHit> fuzzyRecall(String bankId, String query, Set<String> excludeIds) {
         String normalizedQuery = normalize(query);
         if (normalizedQuery.length() < 2)
@@ -143,7 +130,7 @@ public final class HybridSearchRepository {
         return filtered;
     }
 
-    /** 将关键词命中结果按“短语/题干/分类/选项”优先级稳定排序。 */
+    /** 将关键词命中按「短语/题干/分类/选项」优先级稳定排序。 */
     private static List<QuestionEntity> rankLexical(List<QuestionEntity> input, String query) {
         if (input == null || input.isEmpty())
             return new ArrayList<>();
@@ -157,7 +144,7 @@ public final class HybridSearchRepository {
         list.sort(Comparator.comparingDouble((QuestionEntity q) ->
                 scores.getOrDefault(q.id, 0.0)).reversed());
 
-        // 同一 ID 只保留一次（防御 raw SQL UNION 之外的重复）
+        // 同一 ID 只保留一次
         Set<String> seen = new HashSet<>(list.size() * 2);
         List<QuestionEntity> deduped = new ArrayList<>(list.size());
         for (QuestionEntity q : list) {
@@ -189,7 +176,7 @@ public final class HybridSearchRepository {
         return score;
     }
 
-    /** 归一化：小写并只保留字母/数字，供 bigram 相似度使用。 */
+    /** 归一化：小写并仅保留字母/数字。 */
     private static String normalize(String s) {
         if (s == null || s.isEmpty())
             return "";
@@ -202,7 +189,7 @@ public final class HybridSearchRepository {
         return sb.toString();
     }
 
-    /** 字符二元组集合；单字符文本退化为单元素集合。 */
+    /** 字符二元组集合；单字符退化为单元素集合。 */
     private static Set<String> bigrams(String s) {
         Set<String> grams = new HashSet<>();
         if (s.length() == 1) {

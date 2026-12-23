@@ -8,14 +8,8 @@ import com.google.gson.JsonParser;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * 进度 JSON 字段解析工具（纯 JVM）。
- *
- * statsJson 与会话题目序列保持半结构化 JSON 存储，统一经本类做容错解析；
- * 旧的 bank_progress_meta 迁移解析逻辑已随破坏性重构移除。
- */
+/** 进度 JSON 容错解析工具（纯 JVM）；statsJson 与会话题目序列保持半结构化 JSON 存储。 */
 public final class ProgressJson {
-
     /** statsJson 当前结构版本，字段语义变化时递增。 */
     public static final int STATS_VERSION = 1;
     public static final String KEY_STATS_VERSION = "v";

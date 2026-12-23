@@ -18,7 +18,6 @@ import java.util.Map;
  * 连错封顶、历史 stats 难度代理与异常数据兜底。
  */
 public class WeightedPriorityScorerTest {
-
     private static UserProfile.Entry entry(String id, String statsJson) {
         return new UserProfile.Entry(id, "k:章节", statsJson);
     }

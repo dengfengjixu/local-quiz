@@ -14,7 +14,6 @@
         android:contentDescription="@null"
         android:src="@drawable/ic_checkbox_unchecked" />
 
-    <!-- 选项字母标号：与答题页保持同一套选项语言 -->
     <TextView
         android:id="@+id/option_label"
         style="@style/TextAppearance.Quiz.OptionLabel"

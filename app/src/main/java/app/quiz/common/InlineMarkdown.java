@@ -7,14 +7,10 @@ import io.noties.markwon.Markwon;
 import io.noties.markwon.SoftBreakAddsNewLinePlugin;
 
 /**
- * 题目文本的 Markdown 渲染。
- * 统一交给 Markwon 解析（粗体、斜体、行内代码等）。
- * 通过 {@link SoftBreakAddsNewLinePlugin} 让题库 JSON 中的 \n 直接渲染为换行，
- * 不再需要行尾两个空格的 Markdown 硬换行写法。
- * 返回值仍为 Spanned，便于与题号等普通文本拼接。
+ * 题目文本的 Markdown 渲染（Markwon）。通过 {@link SoftBreakAddsNewLinePlugin} 让 JSON 中的 \n 直接换行，
+ * 无需行尾两空格硬换行；返回 Spanned，便于与题号拼接。
  */
 public final class InlineMarkdown {
-
     private static volatile Markwon markwon;
 
     private InlineMarkdown() {

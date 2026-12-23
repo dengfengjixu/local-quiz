@@ -19,7 +19,6 @@ import java.util.List;
  * 时间固定为 2026-01-01T00:00:00Z，避免依赖系统时钟。
  */
 public class UserProfileTest {
-
     private static final long T0 = 1767225600000L;
 
     private static UserProfile build(List<UserProfile.Entry> entries) {

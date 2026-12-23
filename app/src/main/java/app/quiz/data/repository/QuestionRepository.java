@@ -9,7 +9,6 @@ import app.quiz.data.AppDatabase;
 
 import kotlin.Unit;
 
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,19 +27,16 @@ import app.quiz.data.util.SearchSynonyms;
 import app.quiz.data.util.SearchTokenizer;
 import app.quiz.data.util.ZipQuestionPackage;
 
-/**
- * 题目 Repository：题目导入/查询/搜索。
- */
+/** 题目 Repository：导入/查询/搜索。 */
 public final class QuestionRepository {
-
     private static final String TAG = "QuestionRepository";
 
     /** 关键词命中低于该数量时追加拼音通道（纯字母查询才生效）。 */
     private static final int PINYIN_TRIGGER = 5;
 
-    /** 题目固定 ID 前缀：12 位英文数字，允许输入 6~12 位片段检索。 */
+    /** 题目固定 ID 前缀：8 位英文数字，允许输入 6~8 位片段检索。 */
     private static final java.util.regex.Pattern ID_PREFIX_PATTERN =
-            java.util.regex.Pattern.compile("[A-Za-z0-9]{6,12}");
+            java.util.regex.Pattern.compile("[A-Za-z0-9]{6,8}");
 
     private final QuestionDao questionDao;
     private final BankDao bankDao;
@@ -62,7 +58,7 @@ public final class QuestionRepository {
         return importQuestions(bankId, jsonStr, null);
     }
 
-    /** 导入题目到指定题库（覆盖式），可选同时导入 zip 内的题干图片。 */
+    /** 覆盖式导入题目，可选导入 zip 内题干图片。 */
     public int importQuestions(String bankId, String jsonStr, ZipQuestionPackage imagePackage)
             throws IOException {
         BankEntity bank = bankDao.getById(bankId);
@@ -81,11 +77,11 @@ public final class QuestionRepository {
                 }
                 countHolder[0] = importHolder[0].imported;
                 bankDao.updateQuestionCount(bankId, countHolder[0], now);
-                // 覆盖式导入会删旧题并级联清理进度，题库级计数缓存同步归零。
+                // 覆盖导入会删旧题并级联清理进度，题库计数缓存同步归零。
                 bankDao.setProgressCounts(bankId, 0, 0, 0, 0);
             });
         } catch (RuntimeException e) {
-            // 事务回滚：丢弃暂存图片，保留原有图片与题目
+            // 事务回滚：丢弃暂存图片，保留原图片与题目
             if (importHolder[0] != null)
                 importHolder[0].discardImages();
             Throwable cause = e.getCause();
@@ -95,19 +91,17 @@ public final class QuestionRepository {
                 throw new IOException(cause);
             throw e;
         }
-        // 事务已提交，此时才切换图片目录，避免回滚后新旧图片都不完整
+        // 事务提交后才切换图片目录，避免回滚后新旧图片均不完整
         if (importHolder[0] != null)
             importHolder[0].commitImages();
         if (countHolder[0] > 0) {
-            // 导入提交后仅排队生成向量，不执行聚类，不阻塞导入返回。
+            // 仅排队生成向量，不执行聚类，不阻塞导入返回。
             embeddingRepository.refreshAfterImport(bankId);
         }
         return countHolder[0];
     }
 
-    /**
-     * 合并导入题目到指定题库（非破坏性）：保留原有题目，内容哈希相同的题目自动跳过。
-     */
+    /** 非破坏性合并导入：保留原题目，内容哈希相同者跳过。 */
     public MergeResult mergeQuestions(String bankId, String jsonStr) throws IOException {
         return mergeQuestions(bankId, jsonStr, null);
     }
@@ -142,13 +136,13 @@ public final class QuestionRepository {
         if (holder[0] != null)
             holder[0].commitImages();
         if (holder[0].imported > 0) {
-            // 合并导入后同样仅排队补生成向量，聚类延后到权重优先前兜底或启动补算。
+            // 仅排队补生成向量，聚类延后到权重优先前兜底或启动补算。
             embeddingRepository.refreshAfterImport(bankId);
         }
         return new MergeResult(holder[0].imported, holder[0].duplicated);
     }
 
-    /** 合并导入结果：imported=实际新增；duplicated=重复跳过 */
+    /** 合并导入结果。 */
     public static final class MergeResult {
         public final int imported;
         public final int duplicated;
@@ -164,9 +158,8 @@ public final class QuestionRepository {
     }
 
     /**
-     * 首页章节分组：按 chapter 归组，空章节归入默认章节（chapter 为空串）。
-     * 只有该章节的全部题目都已在顺序练习中作答过，才标记为已完成；
-     * 未完成时首页仍进入顺序练习，完成后才切换权重优先。
+     * 首页章节分组：空章节归入默认章节（空串）；仅当章节全部题目已顺序作答才标记完成，
+     * 未完成进入顺序练习，完成后才切换权重优先。
      */
     public List<app.quiz.model.ChapterUi> loadChapters(String bankId,
             Set<String> sequentialDoneIds, Set<String> wrongIds) {
@@ -176,7 +169,7 @@ public final class QuestionRepository {
         if (rows == null)
             return out;
 
-        // 一次取出题目 ID 与章节，避免按章节逐个统计顺序练习完成数与错题数。
+        // 一次取出题目 ID 与章节，避免按章节逐个统计。
         Map<String, Integer> sequentialDoneByChapter = new HashMap<>();
         Map<String, Integer> wrongByChapter = new HashMap<>();
         List<app.quiz.data.dao.QuestionDao.QuestionChapterRow> chapterRows =
@@ -226,7 +219,7 @@ public final class QuestionRepository {
         return out;
     }
 
-    /** 仅供全库搜索回填结果；调用方必须按题目固定 ID 去重。 */
+    /** 仅供全库搜索回填；调用方必须按题目 ID 去重。 */
     public List<QuestionEntity> loadQuestionsByIdsAcrossBanks(List<String> ids) {
         if (ids == null || ids.isEmpty())
             return Collections.emptyList();
@@ -242,13 +235,9 @@ public final class QuestionRepository {
     }
 
     /**
-     * 全文检索（带题库过滤），所有词元按 AND 组合。
-     *
-     * 召回策略（零依赖、与具体题库学科无关）：
-     * 1. 同义词改写：如「下列」同时召回「以下 / 下述」，原查询结果始终排在前；
-     * 2. CJK 自定义切分：索引与查询统一按码点拆词，支持单字、短词和词中检索；
-     * 3. 拼音通道：纯字母查询（如 shuxue / sx）命中题干、选项、分类的拼音与首字母；
-     * 4. 题目 ID 前缀检索：查询形如题目固定 ID 前缀（6~12 位英文字母或数字）时按 id 前缀精确召回。
+     * 全文检索（可选题库过滤），词元按 AND 组合。召回策略：
+     * 同义词改写（原查询结果优先）、CJK 按码点切分、拼音/首字母通道（纯字母查询）、
+     * 题目 ID 前缀（6~8 位字母数字）。
      */
     public List<QuestionEntity> searchQuestions(String bankId, String query) {
         if (query == null)
@@ -259,14 +248,14 @@ public final class QuestionRepository {
 
         List<QuestionEntity> idHits = searchByIdPrefix(bankId, trimmed);
 
-        // 原查询优先，同义词改写的候选查询依次追加补充
+        // 原查询优先，同义词候选依次追加
         List<QuestionEntity> keywordHits = new ArrayList<>();
         for (String variant : SearchSynonyms.rewriteQueries(trimmed)) {
             keywordHits = mergeByIdFirst(keywordHits, searchByKeywords(bankId, variant));
         }
 
         List<QuestionEntity> merged = mergeByIdFirst(idHits, keywordHits);
-        // 拼音通道：纯字母查询补充拼音 / 首字母召回；已命中题目 ID 前缀时不做拼音扩展
+        // 纯字母查询补充拼音召回；已命中 ID 前缀时不做拼音扩展
         if (merged.size() < PINYIN_TRIGGER && idHits.isEmpty())
             merged = mergeByIdFirst(merged, searchByPinyin(bankId, trimmed));
         return merged;
@@ -288,7 +277,7 @@ public final class QuestionRepository {
         if (loaded.isEmpty())
             return Collections.emptyList();
 
-        // 批量 IN 查询不保证顺序，按拼音匹配层级顺序重排
+        // 批量 IN 查询不保证顺序，按拼音匹配层级重排
         Map<String, QuestionEntity> byId = new HashMap<>(loaded.size() * 2);
         for (QuestionEntity q : loaded)
             byId.put(q.id, q);
@@ -301,7 +290,7 @@ public final class QuestionRepository {
         return out;
     }
 
-    /** 题目 ID 前缀检索：按题目固定 ID 匹配，支持大写输入回退小写再查一次。 */
+    /** 题目 ID 前缀检索；大写未命中时回退小写再查一次。 */
     private List<QuestionEntity> searchByIdPrefix(String bankId, String query) {
         if (!looksLikeQuestionId(query))
             return Collections.emptyList();
@@ -314,7 +303,7 @@ public final class QuestionRepository {
     }
 
     private List<QuestionEntity> queryByIdPrefix(String bankId, String prefix) {
-        // 仅在严格校验通过后拼接 GLOB 通配符，杜绝用户输入注入通配符或 SQL 片段。
+        // 严格校验通过后才拼接 GLOB 通配符，防注入。
         if (!looksLikeQuestionId(prefix))
             return Collections.emptyList();
         String pattern = prefix + "*";
@@ -323,15 +312,12 @@ public final class QuestionRepository {
                 : questionDao.searchByIdPrefixInBank(bankId, pattern);
     }
 
-    /**
-     * 题目固定 ID 前缀判定：固定 ID 为 12 位英文字母或数字，
-     * 允许输入 6~12 位前缀按 ID 召回；无 ID 命中时仍会走关键词 / 拼音通道。
-     */
+    /** 判定是否为 6~8 位字母数字的题目 ID 前缀；无命中时仍走关键词 / 拼音通道。 */
     private static boolean looksLikeQuestionId(String s) {
         return s != null && ID_PREFIX_PATTERN.matcher(s).matches();
     }
 
-    /** ID 命中优先，其余关键词命中按原顺序追加并去重（不截断，保证可检索到题库全部命中题）。 */
+    /** ID 命中优先，其余命中按原顺序追加去重（不截断）。 */
     private static List<QuestionEntity> mergeByIdFirst(List<QuestionEntity> idHits,
             List<QuestionEntity> normal) {
         if (idHits.isEmpty())
@@ -349,7 +335,7 @@ public final class QuestionRepository {
         return out;
     }
 
-    /** 关键词检索主体：统一使用 FTS5，不包含独立的 ID 通道。 */
+    /** 关键词检索主体：FTS5 查询。 */
     private List<QuestionEntity> searchByKeywords(String bankId, String query) {
         String ftsQuery = SearchTokenizer.toFtsQuery(query);
         if (ftsQuery.isEmpty())
@@ -367,7 +353,7 @@ public final class QuestionRepository {
         }
         sql.append("ORDER BY bm25(questions_fts), q.rowid");
         try {
-            // SQL 文本为固定模板，用户输入（FTS 表达式与 bankId）全部通过 bindText 参数绑定。
+            // SQL 为固定模板，用户输入全部通过 bindText 绑定。
             return questionDao.searchByFts(new RoomRawQuery(sql.toString(), statement -> {
                 for (int i = 0; i < args.size(); i++) {
                     statement.bindText(i + 1, args.get(i));
@@ -375,7 +361,7 @@ public final class QuestionRepository {
                 return Unit.INSTANCE;
             }));
         } catch (RuntimeException e) {
-            // 极端异常输入导致 FTS5 解析失败时降级为空结果，避免搜索链路崩溃。
+            // FTS5 解析失败时降级为空结果，避免搜索崩溃。
             Log.w(TAG, "FTS 查询执行失败，已忽略本次查询", e);
             return Collections.emptyList();
         }

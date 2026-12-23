@@ -24,7 +24,6 @@ import static org.junit.Assert.assertTrue;
  * 资源缺失时跳过（未执行模型转换的开发环境下不阻塞单测）。
  */
 public class BertTokenizerTest {
-
     @Test
     public void tokenizer_matchesHuggingFaceFixtures() throws IOException {
         File assetDir = new File("src/main/assets/ai");

@@ -25,13 +25,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 import app.quiz.data.repository.ProgressRepository;
 
-/**
- * 背题记忆 ViewModel：加载题库全部题目 + 轻量混合检索。
- * 题库切换/搜索即查询（由 Fragment 做 300ms 防抖）。
- */
+/** 背题页 ViewModel：加载题库全部题目 + 轻量混合检索（Fragment 侧 300ms 防抖）。 */
 @HiltViewModel
 public class MemorizeViewModel extends ViewModel {
-
     /** 渲染条目：题目 + 已解析选项文本列表 */
     public final class Item {
         public final QuestionEntity question;
@@ -148,11 +144,8 @@ public class MemorizeViewModel extends ViewModel {
     }
 
     /**
-     * 搜索（空关键词恢复全量；查询由 Fragment 300ms Handler 防抖后调用）。
-     * 使用 FTS5 自定义切分 + bigram 模糊的轻量混合检索。
-     *
-     * 注意：搜索期间不切换 loading —— 全屏 spinner 会在连续输入时反复闪烁，
-     * 且清空列表造成视觉跳动。保留旧结果直到新结果就绪，输入体验更平滑。
+     * 搜索（空关键词恢复全量）：FTS5 自定义切分 + bigram 模糊的轻量混合检索。
+     * 搜索期间不切换 loading：避免连续输入时全屏 spinner 闪烁与列表跳动，保留旧结果直到新结果就绪。
      */
     public void search(String raw) {
         String q = raw == null ? "" : raw.trim();

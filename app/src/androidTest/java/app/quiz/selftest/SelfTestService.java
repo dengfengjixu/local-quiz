@@ -1,6 +1,5 @@
 package app.quiz.selftest;
 
-
 import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -28,7 +27,6 @@ import app.quiz.data.util.QuestionNormalizer;
  * 端到端自测服务：数据完整性、备份导出/导入正确性、搜索质量。
  */
 public final class SelfTestService {
-
     private final BankRepository bankRepository;
     private final QuestionRepository questionRepository;
     private final ProgressRepository progressRepository;
@@ -309,8 +307,10 @@ public final class SelfTestService {
     private String buildSelfTestJson(String contentSeed, String prefix, int count) {
         com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
         String[] types = { "single", "multiple", "judge" };
+        String idPrefix = prefix.startsWith("SELF_A") ? "A" : "B";
         for (int i = 0; i < count; i++) {
             com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+            o.addProperty("id", idPrefix + String.format("%07d", i));
             o.addProperty("question", prefix + " question content #" + i
                     + " [seed=" + contentSeed + "][qid=" + prefix + "_" + i + "]");
             com.google.gson.JsonArray opts = new com.google.gson.JsonArray();

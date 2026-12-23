@@ -9,23 +9,13 @@ import app.quiz.kpsrs.core.fsrs.FsrsScheduler;
 
 /**
  * 权重优先引擎（Single Source of Truth）。
- *
- * 单题紧迫度由两个独立信号融合：
- * <ul>
- *   <li>遗忘紧迫度 forget = 1 - R(now)，R 使用连续天数计算可提取性；</li>
- *   <li>掌握度 mastery = 0.75 × 正确率缺口 + 0.25 × 连错惩罚，独立于遗忘曲线。</li>
- * </ul>
- * 单题基础权重 = 0.75 × forget + 0.25 × mastery；端侧 AI 特征由 {@link #aiFeatures} 提供，
- * 最终 FSRS + 端侧 AI 融合在 AiWeightEngine 中完成。
- *
- * FSRS 状态直接持久化在 question_progress.statsJson 中，随现有进度一起备份 / 恢复：
- * fsrsState / fsrsStep / fsrsStability / fsrsDifficulty / fsrsDueAt / fsrsLastReviewAt。
- *
- * 答对按 Good、答错按 Again 推进状态；FSRS 状态推进仍使用整天口径。
- * 纯静态方法，无状态，线程安全。
+ * 单题基础权重 = 0.75 × forget(1-R，连续天数) + 0.25 × mastery（0.75 正确率缺口 + 0.25 连错惩罚）；
+ * 端侧 AI 特征由 {@link #aiFeatures} 提供，FSRS + AI 融合在 AiWeightEngine 中完成。
+ * FSRS 状态持久化在 question_progress.statsJson 的 fsrsState/fsrsStep/fsrsStability/
+ * fsrsDifficulty/fsrsDueAt/fsrsLastReviewAt 字段，随进度一起备份恢复。
+ * 答对按 Good、答错按 Again 推进；FSRS 推进使用整天口径。纯静态、线程安全。
  */
 public final class WeightCalculator {
-
     /** 权重下限：保留抽样区分度，避免 Fenwick 前缀和出现 0 权重。 */
     private static final double MIN_WEIGHT = 0.05;
     private static final double MAX_WEIGHT = 1.0;
@@ -52,10 +42,7 @@ public final class WeightCalculator {
 
     // ===== 权重计算 =====
 
-    /**
-     * 从 statsJson 计算当前权重（β₁：遗忘紧迫度）。
-     * 缺失 / 损坏 / 旧格式数据一律按「未练习」处理，返回最高权重。
-     */
+    /** 从 statsJson 计算当前权重（β₁：遗忘紧迫度）；缺失/损坏/旧格式按未练习返回最高权重。 */
     public static double calculateWeightFromJson(String statsJson, long nowMs) {
         if (statsJson == null || statsJson.isEmpty())
             return MAX_WEIGHT;
@@ -77,9 +64,7 @@ public final class WeightCalculator {
         }
     }
 
-    /**
-     * 当前 FSRS 可提取性 R：新题 / 无复习记录 / 数据损坏均返回 0。
-     */
+    /** 当前 FSRS 可提取性 R；新题/无记录/损坏返回 0。 */
     public static double retrievability(String statsJson, long nowMs) {
         if (statsJson == null || statsJson.isEmpty())
             return 0.0;
@@ -145,10 +130,8 @@ public final class WeightCalculator {
     }
 
     /**
-     * 独立于 FSRS 遗忘曲线的「答错 / 未掌握」信号，取值 [0,1]，越大越需要练。
-     *
-     * 综合累计正确率缺口（主要）与当前连错次数（次要）；stats 缺少累计对错字段时
-     * 用 FSRS 难度作为代理，完全没有样本时取中性值 0.5。
+     * 独立于 FSRS 的答错/未掌握信号，[0,1]，越大越需练；
+     * 缺少累计对错字段时用 FSRS 难度代理，无样本取中性值 0.5。
      */
     public static double masterySignal(JsonObject stats) {
         if (stats == null || stats.size() == 0) {
@@ -174,10 +157,7 @@ public final class WeightCalculator {
                 + WRONG_STREAK_WEIGHT * wrongStreak, 0.0, 1.0);
     }
 
-    /**
-     * 纯遗忘紧迫度 1 - R(now)，不含掌握度与其他信号。
-     * 未练习 / 缺失复习记录 / 损坏数据返回最高值 1.0。
-     */
+    /** 纯遗忘紧迫度 1 - R(now)；未练习/无复习记录/损坏返回 1.0。 */
     public static double forgettingUrgency(JsonObject stats, long nowMs) {
         if (stats == null || !stats.has("fsrsLastReviewAt")
                 || stats.get("fsrsLastReviewAt").isJsonNull()) {
@@ -191,8 +171,8 @@ public final class WeightCalculator {
     }
 
     /**
-     * 单题基础紧迫度 = 0.75 × 遗忘紧迫度 + 0.25 × 掌握度信号，钳制到 [MIN_WEIGHT, MAX_WEIGHT]。
-     * 不使用两位小数量化，保留连续权重供加权抽样区分。
+     * 基础紧迫度 = 0.75 × 遗忘紧迫度 + 0.25 × 掌握度，钳制到 [MIN_WEIGHT, MAX_WEIGHT]；
+     * 不做两位小数量化，保留连续权重供加权抽样区分。
      */
     private static double calculateUrgency(JsonObject s, long nowMs) {
         double forget = forgettingUrgency(s, nowMs);
@@ -214,7 +194,7 @@ public final class WeightCalculator {
 
     // ===== Stats 更新（返回修改后的 JsonObject） =====
 
-    /** 平均单次耗时（秒），由累计耗时 / 作答次数推导，不单独持久化。 */
+    /** 平均单次耗时（秒），由 totalTimeSpent / visitCount 推导，不单独持久化。 */
     public static double averageTimePerVisit(JsonObject stats) {
         if (stats == null) {
             return 0.0;
@@ -227,7 +207,7 @@ public final class WeightCalculator {
         return Math.round((double) total / visits);
     }
 
-    /** 创建初始 stats：FSRS 新卡状态 + 统计字段。 */
+    /** 创建初始 stats。 */
     public static JsonObject createInitialStats(long now) {
         JsonObject s = new JsonObject();
         s.addProperty("wrongStreak", 0);
@@ -244,10 +224,7 @@ public final class WeightCalculator {
         return s;
     }
 
-    /**
-     * 确保 stats 包含所有必需字段。
-     * 缺少 fsrs 字段的数据按未练习的新卡补齐，保留已有统计字段。
-     */
+    /** 补齐必需字段；缺失 FSRS 字段按未练习新卡补齐，保留已有统计。 */
     public static JsonObject ensureFields(JsonObject s, long now) {
         if (s == null)
             return createInitialStats(now);
@@ -270,9 +247,7 @@ public final class WeightCalculator {
     }
 
     /**
-     * 答题后更新统计与 FSRS 状态。
-     *
-     * 答对 → Good；答错 → Again。状态推进后立即刷新权重。
+     * 答题后更新统计与 FSRS（答对 Good / 答错 Again）并刷新权重；
      * 直接在传入的 JsonObject 上 mutate（调用方持有引用）。
      */
     public static void applyCorrectness(JsonObject stats, boolean isCorrect, long now) {
@@ -298,10 +273,7 @@ public final class WeightCalculator {
         stats.addProperty("weight", calculateUrgency(stats, now));
     }
 
-    /**
-     * 记录答题耗时。
-     * 直接在传入的 JsonObject 上 mutate。
-     */
+    /** 记录答题耗时并刷新权重；直接在传入的 JsonObject 上 mutate。 */
     public static void updateQuestionStats(JsonObject stats, int timeSpentSec, long now) {
         if (stats == null)
             stats = createInitialStats(now);

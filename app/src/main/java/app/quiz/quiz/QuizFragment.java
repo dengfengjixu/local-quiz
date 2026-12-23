@@ -1,8 +1,5 @@
 package app.quiz.quiz;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -13,7 +10,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,6 +25,7 @@ import app.quiz.databinding.FragmentQuizBinding;
 import app.quiz.model.QuizMode;
 import app.quiz.common.Haptics;
 import app.quiz.common.InlineMarkdown;
+import app.quiz.common.QuestionIdCopy;
 import app.quiz.common.QuestionImageLoader;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -39,11 +36,10 @@ import java.util.Set;
 
 /**
  * 答题页：状态机渲染（LOADING/QUESTION/COMPLETE/EMPTY）+ 选项动态样式 +
- * 触感反馈 + 键盘快捷键（数字选择、回车提交/下一题）。
+ * 触感反馈 + 键盘快捷键（1-9 选择、Enter 提交/下一题）。
  */
 @AndroidEntryPoint
 public class QuizFragment extends Fragment {
-
     private FragmentQuizBinding binding;
     private QuizViewModel viewModel;
     private LayoutInflater inflater;
@@ -69,11 +65,7 @@ public class QuizFragment extends Fragment {
         return R.raw.empty_paper;
     }
 
-    /**
-     * 空态动画播放：setAnimation 为异步加载，组合就绪前调用 playAnimation 会被
-     * Lottie 内部忽略（composition 为 null 直接返回），导致图标空白；改为加载
-     * 完成回调内显式 setComposition + playAnimation，时序确定。
-     */
+    /** 空态动画：Lottie 组合未就绪前 playAnimation 会被忽略，故在加载回调内 setComposition 后播放。 */
     private void playEmptyAnim(int res) {
         com.airbnb.lottie.LottieCompositionFactory.fromRawRes(requireContext(), res)
                 .addListener(composition -> {
@@ -85,10 +77,7 @@ public class QuizFragment extends Fragment {
                 .addFailureListener(t -> android.util.Log.e("QuizFragment", "空态动画加载失败", t));
     }
 
-    /**
-     * 庆祝动画：组合就绪前 playAnimation 会被忽略，需在加载回调内播放；
-     * 进入完成页统一从第 0 帧重播，避免上次停在末帧导致无动画。
-     */
+    /** 庆祝动画：同样需在加载回调内播放；进入完成页统一从第 0 帧重播，避免停在末帧导致无动画。 */
     private void playCompleteAnim() {
         if (binding.completeAnim.getComposition() != null) {
             binding.completeAnim.setProgress(0f);
@@ -156,12 +145,9 @@ public class QuizFragment extends Fragment {
         });
 
         // 题目 ID chip：点击复制到剪贴板
-        binding.questionIdChip.setOnClickListener(v -> {
+        QuestionIdCopy.bind(binding.questionIdChip, () -> {
             QuizViewModel.QuizUiState s = viewModel.getState().getValue();
-            if (s == null || s.question == null || s.question.id == null)
-                return;
-            Haptics.tick(v);
-            copyQuestionId(s.question.id);
+            return s == null || s.question == null ? null : s.question.id;
         });
 
         // 键盘快捷键：1-9 选中选项，Enter 提交/下一题
@@ -198,13 +184,11 @@ public class QuizFragment extends Fragment {
                 (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
                         -> applyResponsiveLayout());
         binding.getRoot().post(this::applyResponsiveLayout);
-
     }
 
     /**
-     * 宽屏（横屏 / 平板，宽度 ≥ 600dp）切换为左右两栏：
-     * 左栏题干，右栏选项、答题结果与解析；竖屏保持上下堆叠。
-     * Activity 声明了 configChanges，旋转不会重建视图，故由布局回调重新应用。
+     * 宽屏（宽度 ≥ 600dp）切换左右两栏：左题干，右选项/结果/解析；竖屏上下堆叠。
+     * Activity 声明 configChanges，旋转不重建视图，故由布局回调重新应用。
      */
     private void applyResponsiveLayout() {
         if (binding == null)
@@ -240,20 +224,10 @@ public class QuizFragment extends Fragment {
         binding.questionCard.setLayoutParams(questionLp);
         binding.answerColumn.setLayoutParams(answerLp);
 
-        // 布局切换后按新状态重渲染（结果区仍只在判答后显示）
+        // 布局切换后按新状态重渲染
         QuizViewModel.QuizUiState s = viewModel == null ? null : viewModel.getState().getValue();
         if (s != null)
             renderState(s);
-    }
-
-    /** 将题目 ID 写入系统剪贴板，并给出轻量提示 */
-    private void copyQuestionId(String questionId) {
-        Context ctx = requireContext();
-        ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm == null)
-            return;
-        cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.question_id_clip_label), questionId));
-        Toast.makeText(ctx, getString(R.string.question_id_copied, questionId), Toast.LENGTH_SHORT).show();
     }
 
     private void renderState(QuizViewModel.QuizUiState s) {
@@ -296,7 +270,7 @@ public class QuizFragment extends Fragment {
         binding.completeArea.setVisibility(s.phase == QuizViewModel.QuizUiState.PHASE_COMPLETE
                 ? View.VISIBLE
                 : View.GONE);
-        // 完成庆祝动画：仅在进入完成页时播放一次，离开完成页立即暂停，避免重复播放与不可见刷新
+        // 仅在进入完成页时播一次庆祝动画，离开立即暂停，避免重复播放与不可见刷新
         if (s.phase == QuizViewModel.QuizUiState.PHASE_COMPLETE) {
             if (lastRenderedPhase != s.phase)
                 playCompleteAnim();
@@ -306,7 +280,6 @@ public class QuizFragment extends Fragment {
         binding.contentScroll.setVisibility(s.phase == QuizViewModel.QuizUiState.PHASE_QUESTION
                 ? View.VISIBLE
                 : View.GONE);
-        // 仅答题阶段显示底部提交栏；加载、空态与完成页均隐藏
         binding.submitBar.setVisibility(s.phase == QuizViewModel.QuizUiState.PHASE_QUESTION
                 ? View.VISIBLE
                 : View.GONE);
@@ -321,8 +294,7 @@ public class QuizFragment extends Fragment {
     private void renderQuestion(QuizViewModel.QuizUiState s) {
         binding.indexBadge.setText(getString(R.string.quiz_index_format, s.index + 1, s.total));
 
-        // 分类 / questionID chip（题型已由选项图标表达：radio=单选/判断，checkbox=多选）
-        // 分类 chip：题库未填 category 时隐藏
+        // 题型由选项图标表达（radio=单选/判断，checkbox=多选）；未填 category 时隐藏分类 chip
         if (s.question.category != null && !s.question.category.isEmpty()) {
             binding.questionCategoryChip.setVisibility(View.VISIBLE);
             binding.questionCategoryChip.setText(s.question.category);
@@ -353,8 +325,7 @@ public class QuizFragment extends Fragment {
                     ? R.string.result_correct
                     : R.string.result_wrong);
             binding.resultText.setTextColor(color);
-            // 判答震动与动画只在第一次判答时触发：旋转屏幕/两栏重排会重渲染
-            // 同一条已判答状态，若不拦住就会再次震动并重播动画。
+            // 判答震动/动画仅首次触发：旋转或两栏重排会重渲染同一已判答状态，需拦截
             String feedbackKey = s.index + ":" + s.question.id;
             if (!feedbackKey.equals(answeredFeedbackKey)) {
                 answeredFeedbackKey = feedbackKey;
@@ -378,7 +349,6 @@ public class QuizFragment extends Fragment {
         }
         binding.submitBtn.setEnabled(s.submitted || s.canSubmit);
 
-        // 选项渲染
         binding.optionsContainer.removeAllViews();
         List<QuizViewModel.QuizUiState.DisplayOption> options = s.displayOptions;
         Set<Integer> selected = new HashSet<>();
@@ -508,14 +478,14 @@ public class QuizFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        // 答题计时只在前台生效：回到前台后继续累计本题耗时
+        // 答题计时只在前台生效
         if (viewModel != null)
             viewModel.onPageForeground();
     }
 
     @Override
     public void onStop() {
-        // 触发条件：home、锁屏、切到其它页面；此处暂停计时，后台停留不计入答题耗时
+        // 暂停计时：home、锁屏、切页等后台停留不计入答题耗时
         if (viewModel != null)
             viewModel.onPageBackground();
         super.onStop();

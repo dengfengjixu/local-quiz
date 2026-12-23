@@ -12,7 +12,6 @@ import java.util.Arrays;
 
 /** 判答纯函数：三种题型的归一化与比较。 */
 public class AnswerJudgeTest {
-
     private static QuestionEntity question(String type, String answer) {
         QuestionEntity q = new QuestionEntity();
         q.type = type;

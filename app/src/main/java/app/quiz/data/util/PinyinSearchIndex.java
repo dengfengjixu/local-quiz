@@ -11,17 +11,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 题库拼音索引（零依赖，使用系统 ICU 的 Han-Latin 转写，无需第三方拼音库）。
- *
- * 目的：让「shuxue」「sx」这类拼音 / 首字母输入也能命中中文题目。
- * - 索引按题库懒构建：只有出现拼音查询时才加载并转写该题库，导入过程零额外开销；
- * - 只缓存最近 1 个题库的全拼 + 首字母数组，控制内存（数千题约 1~3MB）；
- * - 题库导入 / 清库 / 删除时通过 {@link #invalidate(String)} 失效；
- * - ICU 转写不可用（极简 ROM）或运行在 JVM 单测环境时静默降级为空结果，
- *   不影响原有中文 / 英文检索。
+ * 题库拼音索引（系统 ICU Han-Latin 转写，无第三方依赖）。
+ * 按题库懒构建，只缓存最近 1 个题库的全拼/首字母以控内存；导入/清库/删除时调用
+ * {@link #invalidate(String)} 失效；ICU 不可用或 JVM 单测环境静默降级为空结果。
  */
 public final class PinyinSearchIndex {
-
     private static final String TAG = "PinyinSearchIndex";
 
     /** 全拼 / 首字母索引候选，按优先级尝试（部分 ROM 可能裁剪 Han-Latin 数据）。 */
@@ -70,10 +64,7 @@ public final class PinyinSearchIndex {
         }
     }
 
-    /**
-     * 按拼音检索：返回按匹配层级排序的题目 ID（不截断）。
-     * 非纯字母查询直接返回空列表。
-     */
+    /** 按拼音检索，返回按匹配层级排序的题目 ID（不截断）；非纯字母查询返回空列表。 */
     public static List<String> search(String bankId, String rawQuery, BankLoader loader) {
         String query = SearchTokenizer.normalizePinyinQuery(rawQuery);
         if (query == null)
@@ -96,10 +87,7 @@ public final class PinyinSearchIndex {
         return out;
     }
 
-    /**
-     * 匹配层级：0=全拼前缀，1=全拼包含，2=首字母前缀，3=首字母包含（≥3 位）。
-     * 返回 -1 表示不命中。层级越小越相关。
-     */
+    /** 匹配层级：0=全拼前缀，1=全拼包含，2=首字母前缀，3=首字母包含（≥3 位）；-1 不命中。 */
     static int matchTier(String full, String initials, String query) {
         if (full == null || query == null || query.isEmpty())
             return -1;
@@ -178,10 +166,7 @@ public final class PinyinSearchIndex {
         return sb.toString();
     }
 
-    /**
-     * Han-Latin 输出为「无声调前的拼音音节 + 空格」，转 ASCII 后按空白切分，
-     * 分别拼接全拼（去空格）与首字母（每音节首字母）。
-     */
+    /** Han-Latin 输出音节+空格，按非字母数字切分后拼接全拼与首字母。 */
     private static void appendLatin(Transliterator t, String text,
             StringBuilder full, StringBuilder initials) {
         String latin;
@@ -232,7 +217,7 @@ public final class PinyinSearchIndex {
         return transliterator;
     }
 
-    /** 单题库拼音索引：题目 ID 与对应的全拼 / 首字母，一一对应。 */
+    /** 单题库拼音索引，三个数组一一对应。 */
     private static final class BankIndex {
         final String[] ids;
         final String[] full;

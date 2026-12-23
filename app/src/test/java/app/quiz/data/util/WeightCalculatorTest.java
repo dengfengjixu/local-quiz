@@ -15,7 +15,6 @@ import org.junit.Test;
  * 时间固定为 2026-01-01T00:00:00Z，避免依赖系统时钟。
  */
 public class WeightCalculatorTest {
-
     private static final long T0 = 1767225600000L;
     private static final long DAY = 86_400_000L;
 

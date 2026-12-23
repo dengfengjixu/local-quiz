@@ -7,13 +7,12 @@ import androidx.room3.Ignore;
 import androidx.room3.Index;
 import androidx.room3.PrimaryKey;
 
-/** 题库表（主键 bankId，列表按 createdAt 倒序） */
+/** 题库表（列表按 createdAt 倒序）。 */
 @Entity(
         tableName = "question_banks",
         indices = {@Index(value = "uuid", unique = true)}
 )
 public class BankEntity {
-
     @PrimaryKey
     @NonNull
     @ColumnInfo(name = "bank_id")
@@ -25,7 +24,7 @@ public class BankEntity {
     public String category;
     @ColumnInfo(name = "question_count")
     public int questionCount;
-    /** 题库级进度计数缓存：随判答、恢复、清空进度在事务内同步更新，首页读取 O(1)。 */
+    /** 题库级进度计数缓存：随判答 / 恢复 / 清空在事务内同步更新，首页读取 O(1)。 */
     @ColumnInfo(name = "done_count", defaultValue = "0")
     public int doneCount;
     @ColumnInfo(name = "wrong_count", defaultValue = "0")
@@ -39,7 +38,7 @@ public class BankEntity {
     @ColumnInfo(name = "updated_at")
     public long updatedAt;
 
-    /** Room / Gson 反序列化所需无参构造 */
+    /** Room / Gson 反序列化所需。 */
     public BankEntity() {
     }
 

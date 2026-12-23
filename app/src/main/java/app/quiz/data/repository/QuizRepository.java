@@ -38,16 +38,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 答题核心 Repository：判答、提交、生成练习序列、UI 状态快照。
- *
- * 层间接口全部为类型化 DTO（UiState / SubmitResult / QuestionSequence），
- * JSON 只在题库 ZIP / 进度备份文件边界解析与生成。
- *
- * 判答纯函数见 {@link AnswerJudge}；完成标记与错题次数落在
- * question_progress 行级列，每次提交只做 O(1) 单行更新。
+ * 答题核心 Repository：判答提交、生成练习序列、UI 快照。
+ * 层间接口均为类型化 DTO，JSON 仅在 ZIP / 备份文件边界解析；每次提交仅 O(1) 单行更新。
  */
 public final class QuizRepository {
-
     private static final String PROGRESS_USER_ID = "current_user";
 
     private final BankDao bankDao;
@@ -73,9 +67,7 @@ public final class QuizRepository {
         this.aiWeightEngine = aiWeightEngine;
     }
 
-    /**
-     * 构建首页 UI 快照（类型化 DTO），进度统计直接读取题库行的计数缓存。
-     */
+    /** 构建首页 UI 快照，进度统计直接读题库计数缓存。 */
     public UiState getUiStateSnapshot() {
         ProgressEntity prog = progressDao.getById(PROGRESS_USER_ID);
         String userId = (prog != null && prog.userId != null) ? prog.userId : PROGRESS_USER_ID;
@@ -94,7 +86,7 @@ public final class QuizRepository {
             int total = Math.max(0, b.questionCount);
             ui.questionCount = total;
 
-            // 计数缓存随判答/恢复/清空在事务内维护，首页直接读取题库行即可，避免全表聚合。
+            // 计数缓存在事务内维护，首页直接读题库行，避免全表聚合。
             ui.doneCount = Math.max(0, b.doneCount);
             ui.wrongCount = Math.max(0, b.wrongCount);
             ui.sequential = progress(clamp(b.sequentialDone, total), total);
@@ -104,10 +96,7 @@ public final class QuizRepository {
         return state;
     }
 
-    /**
-     * 完整答题提交（幂等）。
-     * 一次调用完成：判答 → 更新单题 stats / 完成标记 / 错题次数 / 题库计数缓存 → 事务持久化。
-     */
+    /** 答题提交（幂等）：判答 → 更新单题进度 / 题库计数缓存，同一事务持久化。 */
     public SubmitResult submitAnswer(String bankId, String questionId, Object submittedAnswer,
             String mode, int timeSpentSec) throws Exception {
         final SubmitResult[] resultHolder = new SubmitResult[1];
@@ -140,24 +129,23 @@ public final class QuizRepository {
                     qp.bankId = bankId;
                     qp.questionId = questionId;
                 }
-                // 记录判答前的完成/错题本状态，用于计算题库级计数缓存增量。
+                // 记录判答前状态，用于计算题库计数缓存增量。
                 boolean wasDone = qp.doneOnce;
                 boolean wasSequential = qp.sequentialDone;
                 boolean wasWeighted = qp.weightedDone;
                 boolean wasInWrongBook = qp.inWrongBook;
 
-                // 判答前快照：供端侧 AI 在线学习使用，避免学习到更新后的状态。
+                // 判答前快照供 AI 在线学习，避免学习到更新后状态。
                 preAnswerStatsHolder[0] = stats.deepCopy();
                 answerNowHolder[0] = now;
 
-                // 每次判答都记一次访问与耗时统计，供进度展示使用；
-                // 权重 = FSRS 遗忘紧迫度与端侧 AI 预测的加权融合。
+                // 每次判答记录访问与耗时；权重 = FSRS 遗忘紧迫度与端侧 AI 预测的加权融合。
                 WeightCalculator.updateQuestionStats(stats, Math.max(0, timeSpentSec), now);
                 WeightCalculator.applyCorrectness(stats, correct, now);
                 double fsrsWeight = stats.has("weight") && !stats.get("weight").isJsonNull()
                         ? stats.get("weight").getAsDouble()
                         : WeightCalculator.calculateWeightFromJson(stats.toString(), now);
-                // 分组偏置用稳定的分类 / 章节作为组键；clusterId 每轮刷新会变，不能持久化。
+                // 分组偏置用稳定的分类 / 章节作组键；clusterId 每轮刷新会变，不可持久化。
                 String calibrationGroup = calibrationGroupKey(q.category, q.chapter);
                 groupKeyHolder[0] = calibrationGroup;
                 stats.addProperty("weight", aiWeightEngine.blendWeight(
@@ -173,7 +161,7 @@ public final class QuizRepository {
                 }
                 if (correct) {
                     qp.wrongStreak = 0;
-                    // 只有错题重练模式答对才移出错题本；顺序/权重模式答对只清连错，保留错题记录。
+                    // 仅错题重练模式答对才移出错题本；其他模式答对只清连错。
                     if (QuizMode.WRONG.equals(mode)) {
                         qp.inWrongBook = false;
                     }
@@ -205,7 +193,7 @@ public final class QuizRepository {
             throw e;
         }
 
-        // 事务提交后再更新在线校准参数，避免数据库回滚与本地模型参数不一致。
+        // 事务提交后再更新在线校准参数，避免回滚后模型参数不一致。
         if (preAnswerStatsHolder[0] != null) {
             aiWeightEngine.learn(preAnswerStatsHolder[0], answerNowHolder[0],
                     correctHolder[0], groupKeyHolder[0], bankId);
@@ -213,17 +201,15 @@ public final class QuizRepository {
         return resultHolder[0];
     }
 
-    /** 生成顺序练习题目序列：按题库导入原始顺序，不做任何打乱。 */
+    /** 顺序练习序列：按导入原始顺序，不打乱。 */
     public QuestionSequence startSequentialQuiz(String bankId) {
         return startSequentialQuiz(bankId, null);
     }
 
     /**
-     * 章节顺序练习；chapter 为 null 时不限章节，空串表示默认章节。
-     *
-     * 题目序列保持完整，起始位置前移到第一道尚未顺序作答的题目，
-     * 保证导入进度 / 中断后进入时题号与进度都接着上次继续（如 4/10）；
-     * 该范围内题目已全部顺序作答完时返回 allSequentialDone，由调用方转为权重优先。
+     * 章节顺序练习（chapter：null=不限，空串=默认章节）。
+     * 序列保持完整，起始位置为第一道未顺序作答的题目，以续接中断进度；
+     * 全部已答完时返回 sequentialDone，由调用方转权重优先。
      */
     public QuestionSequence startSequentialQuiz(String bankId, String chapter) {
         List<String> ids = sequentialQuestionIds(bankId, chapter);
@@ -236,13 +222,13 @@ public final class QuizRepository {
                 : QuestionSequence.of(ids, pendingIndex);
     }
 
-    /** 顺序练习的完整题目序列（章节内按导入原始顺序）；chapter 为 null 表示整库。 */
+    /** 顺序练习完整题目序列（按导入原始顺序）；chapter 为 null 表示整库。 */
     public List<String> sequentialQuestionIds(String bankId, String chapter) {
         List<String> ids = chapterIds(bankId, chapter);
         return ids == null ? new ArrayList<>() : ids;
     }
 
-    /** 第一道尚未顺序作答的题目下标；已全部作答返回 -1，无进度记录返回 0。 */
+    /** 第一道未顺序作答的下标；全部已答返回 -1，无记录返回 0。 */
     private int firstSequentialPendingIndex(String bankId, List<String> ids) {
         List<String> doneIds = questionProgressDao.getSequentialDoneIds(bankId);
         if (doneIds == null || doneIds.isEmpty()) {
@@ -257,14 +243,14 @@ public final class QuizRepository {
         return -1;
     }
 
-    /** 生成权重优先题目序列：Fenwick Tree 加权抽样。 */
+    /** 权重优先序列：Fenwick Tree 加权抽样。 */
     public QuestionSequence startWeightedQuiz(String bankId) {
         return startWeightedQuiz(bankId, null);
     }
 
-    /** 章节权重优先；chapter 为 null 时不限章节，空串表示默认章节。 */
+    /** 章节权重优先；chapter：null=不限，空串=默认章节。 */
     public QuestionSequence startWeightedQuiz(String bankId, String chapter) {
-        // 只需要 id 参与抽样，避免把整库的题干 / 选项 JSON 全部载入内存
+        // 仅取 id 参与抽样，避免载入整库题干 / 选项 JSON
         List<String> ids = chapterIds(bankId, chapter);
         if (ids == null || ids.isEmpty()) {
             return QuestionSequence.empty("");
@@ -279,11 +265,10 @@ public final class QuizRepository {
                 }
             }
         }
-        // 兜底：聚类已移出导入链路；若存在未聚类且向量齐全的题目，先同步补一次聚类再建画像
+        // 兜底：存在未聚类且向量齐全的题目时先同步补聚类再建画像
         embeddingRepository.ensureClusteredSync(bankId);
 
-        // 无任何练习记录时，所有题目权重均为基准值，加权抽样无区分度，
-        // 退化为按导入原始顺序返回。
+        // 无练习记录时权重均等，退化为按导入顺序返回。
         if (statsMap.isEmpty()) {
             return QuestionSequence.of(ids);
         }
@@ -296,10 +281,7 @@ public final class QuizRepository {
         return QuestionSequence.of(selected);
     }
 
-    /**
-     * 按「一类题」构建用户画像并换算单题权重。
-     * 组键口径：语义簇优先，未聚类回退分类，再回退章节；章节过滤已体现在 ids 中。
-     */
+    /** 构建用户画像并换算单题权重；组键：语义簇 > 分类 > 章节（章节过滤已体现在 ids 中）。 */
     private UserProfile buildProfile(String bankId, List<String> ids,
             Map<String, String> statsMap, long now) {
         Set<String> scope = new HashSet<>(ids);
@@ -325,25 +307,25 @@ public final class QuizRepository {
                 String groupKey = QuestionGrouping.keyOf(
                         clusterId == null ? -1 : clusterId, row.category, row.chapter);
                 String statsJson = statsMap.get(row.id);
-                // 提前解析一次，供综合评分与组画像复用，避免同一份 JSON 重复解析。
+                // 提前解析一次，供综合评分与组画像复用。
                 entries.add(new UserProfile.Entry(row.id, groupKey, statsJson,
                         ProgressJson.parseObject(statsJson)));
                 calibrationGroups.put(row.id, calibrationGroupKey(row.category, row.chapter));
             }
         }
 
-        // 章节内综合评分：纯遗忘紧迫度与 AI 融合后做稳健相对排名，再叠加一次掌握度。
+        // 综合评分：遗忘紧迫度与 AI 融合后做稳健相对排名，再叠加掌握度。
         Map<String, Double> compositeUrgency = WeightedPriorityScorer.score(entries,
                 (questionId, stats) -> {
                     double forget = WeightCalculator.forgettingUrgency(stats, now);
-                    // 未作答的题目没有可用特征：直接取满权重，同时避免无意义的模型推理。
+                    // 未作答题目无可用特征，直接取满权重，避免无意义模型推理。
                     return stats.size() == 0 ? forget
                             : aiWeightEngine.blendWeight(stats, now, forget,
                                     calibrationGroups.get(questionId), bankId);
                 });
 
         return UserProfile.build(entries,
-                // 组级 f1 只使用纯遗忘压力，正确率由 f3 单独承载，避免掌握度重复计权。
+                // 组级 f1 仅用纯遗忘压力，正确率由 f3 承载，避免重复计权。
                 (questionId, stats) -> WeightCalculator.forgettingUrgency(stats, now),
                 (questionId, stats) -> {
                     Double composite = compositeUrgency.get(questionId);
@@ -353,11 +335,7 @@ public final class QuizRepository {
                 });
     }
 
-    /**
-     * 个性化分组的稳定组键：优先分类，其次章节，都没有则不分组。
-     *
-     * 语义簇编号每轮聚类都会变，不能作为持久化的组键。
-     */
+    /** 个性化分组的稳定组键：分类优先，其次章节，否则 null（语义簇编号每轮会变，不可持久化）。 */
     private static String calibrationGroupKey(String category, String chapter) {
         if (category != null && !category.trim().isEmpty()) {
             return "k:" + category.trim();
@@ -368,12 +346,12 @@ public final class QuizRepository {
         return null;
     }
 
-    /** 生成错题练习题目序列。 */
+    /** 错题练习序列。 */
     public QuestionSequence startWrongQuiz(String bankId) {
         return startWrongQuiz(bankId, null);
     }
 
-    /** 章节错题练习；chapter 为 null 时不限章节，空串表示默认章节。 */
+    /** 章节错题练习；chapter：null=不限，空串=默认章节。 */
     public QuestionSequence startWrongQuiz(String bankId, String chapter) {
         List<String> wrongIds = questionProgressDao.getWrongQuestionIds(bankId);
         if (wrongIds == null || wrongIds.isEmpty()) {
@@ -404,7 +382,7 @@ public final class QuizRepository {
         return QuestionSequence.of(QuestionSelector.shuffle(validIds));
     }
 
-    /** 章节题目 ID 序列；chapter 为 null 时不限章节，空串表示默认章节。 */
+    /** 章节题目 ID 序列；chapter：null=不限，空串=默认章节。 */
     private List<String> chapterIds(String bankId, String chapter) {
         if (chapter == null) {
             return questionDao.getIdsByBankId(bankId);

@@ -1,14 +1,11 @@
 package app.quiz.data.util;
 
 /**
- * FTS5 索引与查询共用的零依赖分词工具。
- *
- * unicode61 默认把连续 CJK 文本视为一个整词，无法命中词中片段。
- * 索引前将每个 CJK 码点拆成独立词元，其他文字仍由 unicode61 处理；
- * 查询使用相同规则，CJK 单字之间按 AND 组合，非 CJK 词保留前缀匹配。
+ * FTS5 索引与查询共用的分词工具。
+ * unicode61 会把连续 CJK 视为整词，故索引前将每个 CJK 码点拆为独立词元；
+ * 查询同规则，CJK 单字按 AND 组合，非 CJK 词保留前缀匹配。
  */
 public final class SearchTokenizer {
-
     /** 拼音查询最短长度：单字母会把整库都命中。 */
     private static final int MIN_PINYIN_QUERY = 2;
     /** 拼音查询最长长度：超过后基本不可能是拼音输入。 */

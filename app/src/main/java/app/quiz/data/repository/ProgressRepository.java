@@ -22,15 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 进度 Repository：用户进度、完成标记与会话读写。
- *
- * 完成标记与错题次数由 question_progress 行级列维护，
- * 会话由 quiz_sessions / quiz_session_results 维护；
- * 每次判答只做 O(1) 的单行更新。
- */
+/** 进度 Repository：用户进度、单题完成标记与答题会话读写（每次判答仅 O(1) 单行更新）。 */
 public final class ProgressRepository {
-
     private static final String PROGRESS_USER_ID = "current_user";
 
     private final ProgressDao progressDao;
@@ -59,7 +52,7 @@ public final class ProgressRepository {
     }
 
     public void setActiveBankId(String bankId) {
-        // active_bank_id 有外键约束，空串统一归一为 null 表示未选择题库。
+        // active_bank_id 有外键约束，空串归一为 null 表示未选择题库。
         final String safe = bankId == null || bankId.isEmpty() ? null : bankId;
         AppDatabase.runInTransaction(database, () -> {
             ProgressEntity p = progressDao.getById(PROGRESS_USER_ID);
@@ -72,7 +65,7 @@ public final class ProgressRepository {
         });
     }
 
-    /** 清空指定题库的学习进度：单题统计、完成标记、会话与题库计数缓存一并重置。 */
+    /** 清空题库学习进度：单题统计、会话与题库计数缓存一并重置。 */
     public void clearProgressByBank(String bankId) {
         AppDatabase.runInTransaction(database, () -> {
             questionProgressDao.deleteByBankId(bankId);
@@ -82,7 +75,7 @@ public final class ProgressRepository {
         });
     }
 
-    /** 按 question_progress 实际行重算题库级计数缓存（恢复或外部批量写入后调用）。 */
+    /** 按 question_progress 实际行重算题库计数缓存（恢复或批量写入后调用）。 */
     public void refreshBankProgressCounts(String bankId) {
         AppDatabase.runInTransaction(database, () -> {
             QuestionProgressDao.BankProgressCounts counts =
@@ -96,7 +89,7 @@ public final class ProgressRepository {
         });
     }
 
-    /** 顺序练习中已作答的题目 ID，用于判断章节是否已顺序答完。 */
+    /** 顺序练习已作答的题目 ID，用于判断章节是否答完。 */
     public Set<String> getSequentialDoneIds(String bankId) {
         List<String> ids = questionProgressDao.getSequentialDoneIds(bankId);
         return ids == null ? new HashSet<>() : new HashSet<>(ids);
@@ -110,19 +103,12 @@ public final class ProgressRepository {
 
     // ===== 答题会话持久化（位置恢复） =====
 
-    /**
-     * 会话范围键：整库会话为 ""，章节会话为 "c:" + 章节（空串章节即 "c:"）。
-     * 章节维度进入主键，切换章节答题时各自的答题位置互不覆盖。
-     */
+    /** 会话范围键：整库为 ""，章节为 "c:" + 章节（空串章节即 "c:"）；章节进入主键，各自位置互不覆盖。 */
     public static String chapterKey(String chapter) {
         return chapter == null ? "" : "c:" + chapter;
     }
 
-    /**
-     * 读取可恢复会话。
-     *
-     * @param chapterFilter null=整库会话；空串=默认章节；其他=指定章节
-     */
+    /** 读取可恢复会话；chapterFilter：null=整库，空串=默认章节，其他=指定章节。 */
     public QuizSession loadSession(String bankId, String quizMode, String chapterFilter) {
         final String key = chapterKey(chapterFilter);
         QuizSessionEntity session = quizSessionDao.get(bankId, quizMode, key);
@@ -130,7 +116,7 @@ public final class ProgressRepository {
             return null;
         }
 
-        // 过滤已被删除的题目 ID，并把当前待答下标重映射到过滤后的序列位置。
+        // 过滤已删除的题目 ID，并将当前待答下标重映射到过滤后的序列位置。
         Set<String> existingIds = new HashSet<>(questionDao.getIdsByBankId(bankId));
         List<String> ids = new ArrayList<>();
         JsonArray array = ProgressJson.parseArray(session.idsJson);
@@ -166,21 +152,12 @@ public final class ProgressRepository {
         return loaded.resumable() ? loaded : null;
     }
 
-    /**
-     * 开一轮新会话：写入题目序列与初始位置。
-     * 题目序列只在这里写一次，后续判答只更新位置与单题结果。
-     *
-     * @param chapter null=整库会话；空串=默认章节；其他=指定章节
-     */
+    /** 开新会话并写入题目序列与初始位置（序列只写一次，后续判答只更新位置与结果）；chapter 含义同上。 */
     public void startSession(String bankId, String quizMode, String chapter, List<String> ids) {
         startSession(bankId, quizMode, chapter, ids, 0);
     }
 
-    /**
-     * 开一轮新会话并指定起始位置（顺序练习从第一道未作答题目继续时使用）。
-     *
-     * @param startIndex 0 基起始下标，超出序列长度时归零
-     */
+    /** 开新会话并指定起始位置；startIndex 为 0 基下标，越界归零。 */
     public void startSession(String bankId, String quizMode, String chapter, List<String> ids,
             int startIndex) {
         final List<String> safeIds = ids == null ? new ArrayList<>() : ids;
@@ -198,11 +175,7 @@ public final class ProgressRepository {
         });
     }
 
-    /**
-     * 记录单题作答结果并推进位置（O(1) 写入）。
-     *
-     * @param chapter 会话范围：null=整库会话；空串=默认章节；其他=指定章节
-     */
+    /** 记录单题作答结果并推进位置（O(1) 写入）；chapter 含义同上。 */
     public void recordSessionAnswer(String bankId, String quizMode, String chapter,
             String questionId, boolean correct, int nextIndex) {
         final String key = chapterKey(chapter);
@@ -222,7 +195,7 @@ public final class ProgressRepository {
         });
     }
 
-    /** 会话完成或失效时清除（仅清除对应章节范围的会话）。 */
+    /** 清除对应章节范围的会话。 */
     public void clearSession(String bankId, String quizMode, String chapter) {
         final String key = chapterKey(chapter);
         AppDatabase.runInTransaction(database, () -> {
@@ -231,7 +204,7 @@ public final class ProgressRepository {
         });
     }
 
-    /** 可恢复的答题会话（ids=题目序列；index=待答位置；results=本轮已答对错） */
+    /** 可恢复的答题会话。 */
     public static final class QuizSession {
         public final List<String> ids;
         public final int index;

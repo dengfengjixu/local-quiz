@@ -27,13 +27,10 @@ import app.quiz.R;
 import java.util.List;
 
 /**
- * 锚定式模态菜单：替换 AppCompat PopupMenu，解决三个问题：
- * 1) 菜单容器使用 semantic_surface 卡片色，不跟随 M3 默认淡紫 surfaceContainer；
- * 2) 铺一层半透明遮罩（含系统栏区域），阻断背景点击，点遮罩 / 返回键关闭；
- * 3) 卡片宽度按内容撑开，右边缘与触发按钮对齐并贴在其下方（空间不足时翻转到上方）。
+ * 锚定式模态菜单（替代 AppCompat PopupMenu）：卡片用 semantic_surface 色；半透明遮罩覆盖系统栏，
+ * 阻断背景点击（点遮罩 / 返回键关闭）；宽度按内容撑开，右边缘对齐触发按钮，下方空间不足时上翻。
  */
 public final class AnchoredMenu {
-
     /** 菜单项：danger 项图标与文字标红，dividerBefore 在它上方插入分组分隔线。 */
     public static final class Item {
         public final int id;
@@ -95,8 +92,7 @@ public final class AnchoredMenu {
         card = overlay.findViewById(R.id.menu_card);
         list = overlay.findViewById(R.id.menu_items);
 
-        // 卡片尚未定位前必须不可见：快速连续点击时可能在 layoutCard 之前就被关闭，
-        // 否则未定位的卡片会以默认位置（内容区左上角）绘制一帧，表现为左上角闪一下。
+        // 定位前保持不可见：快速连点时可能在 layoutCard 前被关闭，避免卡片在默认位置闪一帧
         card.setAlpha(0f);
         card.setVisibility(View.INVISIBLE);
 
@@ -169,7 +165,6 @@ public final class AnchoredMenu {
         int hostH = host.getHeight();
         int maxWidth = Math.min(hostW - margin * 2, Math.round(280 * density));
 
-        // 第一遍：按内容测量，得到贴合内容的宽度
         card.measure(View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(hostH, View.MeasureSpec.AT_MOST));
         int width = card.getMeasuredWidth();
@@ -217,7 +212,7 @@ public final class AnchoredMenu {
         lp.topMargin = y;
         card.setLayoutParams(lp);
 
-        // 位置与尺寸确定后才允许绘制，避免任何一帧出现在错误位置
+        // 定位完成后再显示，避免出现错误位置的帧
         card.setVisibility(View.VISIBLE);
         // 以靠近触发按钮的一角为缩放原点，展开时从按钮方向明显滑出并放大
         card.setPivotX(width);

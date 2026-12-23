@@ -15,15 +15,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 题干图片加载与全屏查看：手写轻量实现，零三方依赖。
- *
- * - 绑定到列表 ImageView：后台线程按视图尺寸降采样解码，回主线程 setImageBitmap，
- *   用 view tag 记录当前路径，列表复用时丢弃过期解码结果，避免错图 / 闪烁。
- * - 缺图 / 路径空：隐藏占位，不留空白。
- * - 点击图片：弹出全屏 Dialog（FIT_CENTER），再次点击关闭。
+ * 题干图片加载与全屏查看（零三方依赖）：后台按视图尺寸降采样解码，用 view tag 记录路径以丢弃列表复用时的过期结果；
+ * 路径为空 / 文件缺失时隐藏；点击图片全屏查看，再点关闭。
  */
 public final class QuestionImageLoader {
-
     /** 题干图片最大展示高度（dp），超出按比例缩放。 */
     private static final int MAX_HEIGHT_DP = 420;
 
@@ -117,10 +112,7 @@ public final class QuestionImageLoader {
         return file.isFile() ? file : null;
     }
 
-    /**
-     * 按目标尺寸计算 inSampleSize 降采样解码，控制内存峰值。
-     * 解码失败 / 文件损坏返回 null。
-     */
+    /** 按目标尺寸计算 inSampleSize 降采样解码；失败 / 文件损坏返回 null。 */
     private static Bitmap decodeSampled(File file, int reqWidth, int reqHeight) {
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();

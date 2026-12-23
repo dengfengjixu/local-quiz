@@ -4,7 +4,6 @@ package app.quiz.kpsrs.core.fsrs
  * FSRS-6 默认参数与常量，数值来自 py-fsrs 6.3.4（scheduler.py）。
  */
 object FsrsParameters {
-
     /** 21 个模型参数（FSRS-6 默认值）。 */
     @JvmField
     val DEFAULT: DoubleArray = doubleArrayOf(

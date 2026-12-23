@@ -11,19 +11,13 @@ import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * 判答与答案归一化纯函数。
- *
- * 从 QuizRepository / QuizViewModel 中抽出，无 Android / 数据库依赖，可直接 JVM 单测。
- */
+/** 判答与答案归一化纯函数（无 Android / 数据库依赖，可 JVM 单测）。 */
 public final class AnswerJudge {
-
     private static final Logger LOG = Logger.getLogger("AnswerJudge");
 
     private AnswerJudge() {
     }
 
-    /** 判答：把提交答案按题型归一化后与题库存储答案比较。 */
     public static boolean judge(QuestionEntity q, Object submittedAnswer) {
         if (q == null) {
             return false;
@@ -82,7 +76,6 @@ public final class AnswerJudge {
         return QuestionNormalizer.normalizeAnswerKey(submittedAnswer.toString());
     }
 
-    /** 把题库存储的 answer JSON 反序列化为业务对象（与 TS 行为一致）。 */
     public static Object deserializeAnswer(String answerJson, String type) {
         if (answerJson == null) {
             return null;

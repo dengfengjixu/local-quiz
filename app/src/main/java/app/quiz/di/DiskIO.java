@@ -5,7 +5,7 @@ import java.lang.annotation.RetentionPolicy;
 
 import javax.inject.Qualifier;
 
-/** 磁盘 IO 线程池限定符（单线程串行化，保证写库顺序） */
+/** 磁盘 IO 单线程执行器限定符。 */
 @Qualifier
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DiskIO {

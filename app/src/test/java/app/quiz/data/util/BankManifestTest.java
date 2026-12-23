@@ -7,23 +7,30 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class BankManifestTest {
-
     @Test
-    public void parsesManifestVersionOneWithUuidAndPath() {
+    public void parsesManifestVersionOneWithUuid() {
         BankManifest m = BankManifest.fromJson("{\"manifest_version\":1,\"name\":\"题库A\","
-                + "\"uuid\":\" u-1 \",\"path\":\"questions.json\"}");
+                + "\"uuid\":\" u-1 \"}");
         assertEquals(Integer.valueOf(1), m.manifestVersion);
         assertEquals("u-1", m.uuid);
-        assertEquals("questions.json", m.questionsPath);
         assertEquals("题库A", m.name);
-        assertNull(m.imagesPath);
     }
 
     @Test
-    public void parsesImagesPath() {
+    public void flagsLegacyPathAndImagesFields() {
         BankManifest m = BankManifest.fromJson("{\"manifest_version\":1,\"name\":\"题库A\","
-                + "\"uuid\":\"u-1\",\"images\":\" ./pics \"}");
-        assertEquals("./pics", m.imagesPath);
+                + "\"uuid\":\"u-1\",\"path\":\"other.json\",\"images\":\"pics\"}");
+        assertEquals(Integer.valueOf(1), m.manifestVersion);
+        assertEquals("u-1", m.uuid);
+        assertEquals("题库A", m.name);
+        org.junit.Assert.assertTrue(m.hasLegacyPathFields);
+    }
+
+    @Test
+    public void noLegacyPathFieldsForNewManifest() {
+        BankManifest m = BankManifest.fromJson("{\"manifest_version\":1,\"name\":\"题库A\","
+                + "\"uuid\":\"u-1\"}");
+        org.junit.Assert.assertFalse(m.hasLegacyPathFields);
     }
 
     @Test

@@ -17,14 +17,12 @@ import java.util.regex.Pattern;
 
 /**
  * 题目归一化与 ID 生成工具。
- * 与后台共用内容哈希规范，确保同一道题跨题库、跨端得到相同 ID。
+ * 与后台共用内容哈希规范，确保同一道题跨题库、跨端得到相同内容哈希。
  */
 public final class QuestionNormalizer {
-
     private QuestionNormalizer() {
     }
 
-    /** 与 TS stripOptionPrefix 一致：去除前导字母+分隔符前缀 */
     private static final Pattern OPTION_PREFIX_PATTERN = Pattern.compile("^[A-Za-z][.、)．\\]:：\\s\\-]+");
 
     /** Android 不支持 UNICODE_CHARACTER_CLASS；显式覆盖 Unicode White_Space 字符集。 */
@@ -33,7 +31,6 @@ public final class QuestionNormalizer {
     private static final List<String> JUDGE_TRUTHY = Collections.unmodifiableList(Arrays.asList(
             "正确", "true", "t", "1", "yes", "对", "是"));
 
-    /** 题型别名表（与 TS TYPE_ALIAS_MAP 对齐） */
     private static final java.util.Map<String, String> TYPE_ALIAS_MAP;
 
     static {
@@ -52,15 +49,11 @@ public final class QuestionNormalizer {
         TYPE_ALIAS_MAP = Collections.unmodifiableMap(m);
     }
 
-    /**
-     * 题目固定 ID：固定 12 位，英文字母与数字混合（至少各 1 位）。
-     * 题库制作工具生成时使用 58 字符表（去掉易混的 0 / O / I / l）；
-     * 导入端字符表保持宽松，允许外部题库包自带 ID。
-     */
+    /** 题目固定 ID：8 位字母数字。 */
     public static final Pattern QUESTION_ID_PATTERN =
-            Pattern.compile("(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{12}");
+            Pattern.compile("[A-Za-z0-9]{8}");
 
-    /** 校验并归一化题库源文件自带的题目 ID；不合法返回 null（调用方回退内容哈希）。 */
+    /** 校验并归一化题库源文件自带的题目 ID；不合法返回 null。 */
     public static String normalizeStableId(String raw) {
         if (raw == null) {
             return null;
@@ -140,12 +133,10 @@ public final class QuestionNormalizer {
     }
 
     /**
-     * 归一化题目字段（用于 ID 生成）。后台必须使用同一规范：
-     * - questionText: 去序号前缀、归一化空白、Locale.ROOT 小写
-     * - options: 同样归一化后按 UTF-16 code unit 自然顺序排序（Java String.compareTo）
-     * - answer: judge→true/false；multiple→去重、自然排序、逗号连接后小写；single→小写
-     *
-     * 禁止使用 localeCompare、拼音排序或 CASE_INSENSITIVE_ORDER，否则跨端 ID 可能不同。
+     * 归一化题目字段（用于 ID 生成），后台必须使用同一规范：
+     * questionText 去前缀/归一空白/小写；options 同归一后按 UTF-16 自然顺序排序；
+     * answer：judge→true/false，multiple→去重自然排序逗号连接后小写，single→小写。
+     * 禁止 localeCompare、拼音排序或 CASE_INSENSITIVE_ORDER，否则跨端 ID 可能不同。
      */
     public static NormalizedForId normalizeForId(String content, String type, List<String> options, Object answer) {
         String questionText = normalizeWhitespace(stripOptionPrefix(content == null ? "" : content))
@@ -183,11 +174,9 @@ public final class QuestionNormalizer {
     }
 
     /**
-     * 生成题目内容哈希：SHA-256([type, questionText, answer, ...options]) 前 12 位小写 hex。
-     * 不包含 bankId 或 category；每段使用 UTF-8 字节，并以 4 字节小端序长度作为前缀。
-     *
-     * 该值只用于导入去重（content_hash），不再直接充当题目主键：
-     * 题库源文件可用自带 id 保持标识稳定，改题不改变 id。
+     * 内容哈希：SHA-256([type, questionText, answer, ...options]) 前 12 位小写 hex；
+     * 不含 bankId/category，每段 UTF-8 且前置 4 字节小端序长度。
+     * 仅用于导入去重（content_hash），不充当主键（源文件自带 id 改题不变）。
      */
     public static String generateContentHash(String questionText, List<String> options, String type,
             String answer) {
@@ -198,7 +187,6 @@ public final class QuestionNormalizer {
         if (options != null)
             parts.addAll(options);
 
-        // 计算总长度
         byte[][] byteParts = new byte[parts.size()][];
         int totalLen = 0;
         for (int i = 0; i < parts.size(); i++) {
@@ -226,10 +214,7 @@ public final class QuestionNormalizer {
         }
     }
 
-    /**
-     * 题库内容指纹：SHA-256(排序后的 content|options|answer|type 拼接)。
-     * 与 TS computeFingerprintFromNormalized 一致。
-     */
+    /** 题库内容指纹：SHA-256(排序后的 content|options|answer|type 拼接)。 */
     public static String computeFingerprint(List<NormalizedItem> items) {
         List<String> parts = new ArrayList<>(items.size());
         for (NormalizedItem q : items) {
@@ -273,7 +258,7 @@ public final class QuestionNormalizer {
         }
     }
 
-    /** 用于指纹计算的归一化题目（与 TS buildNormalizedItem 输出对齐） */
+    /** 用于指纹计算的归一化题目 */
     public static final class NormalizedItem {
         public final String content;
         public final List<String> options;
@@ -290,11 +275,7 @@ public final class QuestionNormalizer {
         }
     }
 
-    /**
-     * 归一化单条题目数据（与 TS buildNormalizedItem 一致）。
-     * 
-     * @return 归一化结果，若无效返回 null
-     */
+    /** 归一化单条题目数据；无效返回 null。 */
     public static NormalizedItem buildNormalizedItem(String content, List<?> options, Object answer, String category) {
         if (content == null || content.trim().isEmpty())
             return null;

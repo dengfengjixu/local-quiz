@@ -34,18 +34,12 @@ import java.util.List;
 
 /**
  * SQL / FTS5 注入防护集成测试（真实 SQLite + Room + FTS5 触发器）。
- *
- * 覆盖攻击面：
- * 1. 背题搜索关键词通过 FTS5 MATCH 执行；
- * 2. 题库过滤参数 bankId 通过 RawQuery 参数绑定；
- * 3. 题目 ID 前缀通过 GLOB 执行；
- * 4. 题目、题库字段落库与 FTS 触发器同步。
+ * 覆盖 FTS5 MATCH、RawQuery 参数绑定、GLOB 前缀查询与 FTS 触发器同步。
  */
 @RunWith(AndroidJUnit4.class)
 public class SqlInjectionTest {
-
-    private static final String Q1_ID = "abc123def456";
-    private static final String Q2_ID = "xyz789uvw012";
+    private static final String Q1_ID = "abc123de";
+    private static final String Q2_ID = "xyz789uv";
 
     private static final String[] SQL_PAYLOADS = {
             "' OR 1=1 --",
@@ -159,7 +153,7 @@ public class SqlInjectionTest {
 
     @Test
     public void maliciousStoredValues_arePersistedAsDataNotExecuted() {
-        QuestionEntity evilQuestion = new QuestionEntity("sql000inj001", "bank1",
+        QuestionEntity evilQuestion = new QuestionEntity("sql000in", "bank1",
                 "注入样本 '); DROP TABLE questions; --", "[\"A\"]", "A", "single",
                 "x'); DELETE FROM question_banks; --");
         evilQuestion.contentHash = "hash-evil";
@@ -177,6 +171,6 @@ public class SqlInjectionTest {
 
         List<QuestionEntity> hits = questionRepository.searchQuestions("bank1", "注入样本");
         assertEquals(1, hits.size());
-        assertEquals("sql000inj001", hits.get(0).id);
+        assertEquals("sql000in", hits.get(0).id);
     }
 }

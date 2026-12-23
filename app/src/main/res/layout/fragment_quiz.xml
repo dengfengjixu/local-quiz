@@ -6,7 +6,6 @@
     android:background="?android:attr/colorBackground"
     android:orientation="vertical">
 
-    <!-- 顶部：题号胶囊 + 模式标签（空态/加载时隐藏） -->
     <LinearLayout
         android:id="@+id/quiz_header"
         android:layout_width="match_parent"
@@ -50,7 +49,6 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- 答题区 -->
         <ScrollView
             android:id="@+id/content_scroll"
             android:layout_width="match_parent"
@@ -65,7 +63,7 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="16dp">
 
-                <!-- 宽屏（横屏/平板）时切换为横向两栏：左题目、右答题结果与解析 -->
+                <!-- 宽屏时由代码切换为横向两栏：左题目、右结果与解析 -->
                 <LinearLayout
                     android:id="@+id/columns_container"
                     android:layout_width="match_parent"
@@ -86,7 +84,6 @@
                         android:orientation="vertical"
                         android:padding="@dimen/space_l">
 
-                        <!-- chip 群：一行放不下自动折行，全部 chip 完整显示 -->
                         <app.quiz.common.ChipFlowLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content">
@@ -97,9 +94,6 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_chip"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:maxWidth="160dp"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="5dp"
                                 android:visibility="gone" />
@@ -112,11 +106,8 @@
                                 android:background="@drawable/bg_chip"
                                 android:clickable="true"
                                 android:contentDescription="@string/question_id_copy_hint"
-                                android:ellipsize="end"
                                 android:focusable="true"
                                 android:foreground="?attr/selectableItemBackground"
-                                android:maxLines="1"
-                                android:maxWidth="160dp"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="5dp" />
                         </app.quiz.common.ChipFlowLayout>
@@ -142,7 +133,7 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 右栏：选项 + 答题结果/解析（宽屏与题干并排，竖屏上下堆叠） -->
+                <!-- 右栏：宽屏与题干并排，竖屏上下堆叠 -->
                 <LinearLayout
                     android:id="@+id/answer_column"
                     android:layout_width="match_parent"
@@ -166,7 +157,7 @@
                             android:padding="@dimen/space_m" />
                     </com.google.android.material.card.MaterialCardView>
 
-                <!-- 判答结果 + 解析区（宽屏时作为右栏常驻） -->
+                <!-- 判答结果与解析：宽屏时常驻右栏 -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/result_card"
                     android:layout_width="match_parent"
@@ -219,7 +210,7 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- 解析：题目未提供 explain 时整体隐藏 -->
+                        <!-- 解析：无 explain 时隐藏 -->
                         <LinearLayout
                             android:id="@+id/explain_block"
                             android:layout_width="match_parent"
@@ -248,7 +239,6 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- 完成页 -->
         <LinearLayout
             android:id="@+id/complete_area"
             android:layout_width="match_parent"
@@ -369,7 +359,6 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
-        <!-- 加载/空状态 -->
         <LinearLayout
             android:id="@+id/loading_state"
             android:layout_width="match_parent"
@@ -423,7 +412,6 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- 底部主操作：全宽实底按钮 -->
     <LinearLayout
         android:id="@+id/submit_bar"
         android:layout_width="match_parent"

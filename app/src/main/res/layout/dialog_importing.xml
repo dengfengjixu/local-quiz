@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 导入/恢复过程提示：标题与文案由代码设置，仅提供指示器与文案容器 -->
+<!-- 导入/恢复提示：标题与文案由代码设置 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

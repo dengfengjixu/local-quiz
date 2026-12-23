@@ -27,11 +27,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 入库后的语义向量生成与聚类刷新。复习链路不持有本类，也不会触发向量或聚类计算。
- * 题库导入提交后立即生成缺失向量并完成聚类；应用启动时补算缺失数据。
- *
- * 向量来源：LiteRT 端侧中文语义模型（{@link TextEmbedder}）；模型不可用时回退
- * {@link TextVectorizer} 哈希向量。两者维度不同，切换时旧向量会按维度校验自动重算。
+ * 入库后的语义向量生成与聚类刷新（复习链路不触发）。
+ * 向量来源：{@link TextEmbedder} 端侧模型，不可用时回退 {@link TextVectorizer} 哈希向量；
+ * 两者维度不同，切换时旧向量按维度校验自动重算。
  */
 public final class SemanticEmbeddingRepository {
     private static final String TAG = "SemanticEmbedding";
@@ -92,7 +90,7 @@ public final class SemanticEmbeddingRepository {
         return clusterProgress;
     }
 
-    /** 读取题库的聚类统计，用于恢复界面状态（如冷启动 / 回到首页时）。 */
+    /** 读取题库聚类统计，用于恢复界面状态。 */
     public BankClusterStats getClusterStats(String bankId) {
         if (bankId == null || bankId.isEmpty()) {
             return new BankClusterStats(0, 0, 0);
@@ -127,7 +125,7 @@ public final class SemanticEmbeddingRepository {
         this.appContext = context == null ? null : context.getApplicationContext();
     }
 
-    /** 取向量器；首次调用发生在后台线程，避免拖慢应用启动。 */
+    /** 取向量器（懒加载，避免拖慢启动）。 */
     private TextEmbedder embedder() {
         TextEmbedder local = embedder;
         if (local == null) {
@@ -143,9 +141,8 @@ public final class SemanticEmbeddingRepository {
     }
 
     /**
-     * 导入链路调用：仅排队到专用语义后台线程生成缺失向量，不执行聚类。
-     * 聚类已移出导入链路，进入权重优先时由 {@link #ensureClusteredSync(String)} 兜底补齐。
-     * 不阻塞导入返回；失败只记录日志，不影响已提交的题库数据。
+     * 导入链路调用：仅排队生成缺失向量，不聚类（聚类由 {@link #ensureClusteredSync(String)} 兜底）。
+     * 不阻塞导入返回，失败只记日志。
      */
     public void refreshAfterImport(String bankId) {
         if (bankId == null || bankId.isEmpty()) {
@@ -163,10 +160,9 @@ public final class SemanticEmbeddingRepository {
     }
 
     /**
-     * 权重优先前的同步兜底：当该题库存在 clusterId < 0 的题目，且题库内
-     * 全部题目都已有当前维度的完整向量时，先同步补一次聚类再返回。
+     * 权重优先前的同步兜底：存在 clusterId < 0 的题目且全部题目已有当前维度完整向量时，先同步聚类。
      *
-     * @return true 表示执行了聚类；条件不满足或失败时返回 false（调用方回退分类/章节分组）
+     * @return true=已执行聚类；条件不满足或失败返回 false（调用方回退分类/章节分组）
      */
     public boolean ensureClusteredSync(String bankId) {
         if (bankId == null || bankId.isEmpty()) {
@@ -208,10 +204,7 @@ public final class SemanticEmbeddingRepository {
         }
     }
 
-    /**
-     * 同步生成该题库缺失的向量后立即刷新聚类（自测与性能测量使用）。
-     * 失败只记录日志，不影响已提交的题库数据。
-     */
+    /** 同步生成缺失向量并刷新聚类（自测与性能测量用）；失败只记日志。 */
     public void refreshNow(String bankId) {
         try {
             Set<String> pending = generateMissing(bankId);
@@ -225,7 +218,7 @@ public final class SemanticEmbeddingRepository {
         }
     }
 
-    /** 应用启动时补算缺失数据；不属于任何复习调用链。 */
+    /** 应用启动时补算缺失向量与聚类。 */
     public void generateMissingAsync() {
         executor.execute(() -> {
             try {
@@ -285,7 +278,7 @@ public final class SemanticEmbeddingRepository {
             float[] vector = embedder.embed(question.content, question.options);
             if (vector == null) {
                 if (modelAvailable) {
-                    // 模型推理异常：不写入维度不符的兜底向量，避免聚类混用不同维度的向量。
+                    // 模型推理异常时不写兜底向量，避免聚类混用不同维度。
                     skipped++;
                 } else {
                     vector = TextVectorizer.vectorize(

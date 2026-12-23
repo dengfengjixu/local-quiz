@@ -7,11 +7,8 @@ import androidx.room3.ForeignKey;
 import androidx.room3.Index;
 
 /**
- * 会话中已答题目的单条结果。
- *
- * 以 (bankId, mode, chapterKey, questionId) 为主键，答一题只 upsert 一行，
- * 用于恢复后保持本轮正确率统计完整，并保证不同章节会话的结果互不串扰。
- * 外键级联指向题库与题目：删库或删题时结果行自动清理。
+ * 会话中单题结果（主键 bankId+mode+chapterKey+questionId），答一题仅 upsert 一行；
+ * 外键级联，删库或删题时自动清理。
  */
 @Entity(tableName = "quiz_session_results",
         primaryKeys = { "bank_id", "mode", "chapter_key", "question_id" },

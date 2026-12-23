@@ -1,6 +1,6 @@
 package app.quiz.model;
 
-/** 题库 UI 模型（由 QuizRepository#getUiStateSnapshot 直接构建，无需 JSON 反序列化） */
+/** 题库 UI 模型（由 QuizRepository#getUiStateSnapshot 构建） */
 public class BankUi {
     public String bankId = "";
     public String name = "";

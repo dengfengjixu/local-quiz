@@ -3,11 +3,8 @@ package app.quiz.model;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * 一轮练习的题目序列（类型化 DTO），由 QuizRepository 的 start*Quiz 方法返回。
- */
+/** 一轮练习的题目序列，由 QuizRepository 的 start*Quiz 方法返回。 */
 public final class QuestionSequence {
-
     /** 错题本为空 */
     public static final String REASON_WRONG_NONE = "wrong_none";
     /** 当前章节没有错题 */
@@ -19,10 +16,7 @@ public final class QuestionSequence {
     public final List<String> questionIds;
     /** 空列表时的原因码，正常序列为空串 */
     public final String reasonCode;
-    /**
-     * 本轮起始位置（0 基）：顺序练习会跳到第一道未作答的题目，
-     * 题号与进度仍按完整题目序列展示。
-     */
+    /** 本轮起始位置（0 基）：顺序练习跳到首道未作答题目，题号/进度仍按完整序列展示。 */
     public final int startIndex;
     /** 顺序练习范围内题目已全部作答完（应转为权重优先）。 */
     public final boolean allSequentialDone;

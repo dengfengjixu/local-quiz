@@ -6,13 +6,10 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * 轻量流式布局：子 View 一行放不下时自动折到下一行（用于答题页 chip 群）。
- * - 统一 itemSpacing 控制 chip 间距、lineSpacing 控制行距，子 View 不再各自设 margin
- * - GONE 的子 View 不占位（category 为空时自动让位）
- * - 宽度跟随父容器（match_parent），高度按内容自适应
+ * 轻量流式布局：子 View 一行放不下自动折行（答题页 chip 群）。GONE 子 View 不占位；
+ * 单个 chip 超过可用宽度时约束到整行并放开高度，让文本换行而非裁切。
  */
 public class ChipFlowLayout extends ViewGroup {
-
     private static final int ITEM_SPACING_DP = 8;
     private static final int LINE_SPACING_DP = 8;
 
@@ -30,13 +27,19 @@ public class ChipFlowLayout extends ViewGroup {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int maxLineWidth = MeasureSpec.getSize(widthMeasureSpec)
-                - getPaddingLeft() - getPaddingRight();
+        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        int horizontalPadding = getPaddingLeft() + getPaddingRight();
+        // 未限定宽度时不做折行约束，按子 View 自然宽度测量
+        int maxLineWidth = widthMode == MeasureSpec.UNSPECIFIED
+                ? Integer.MAX_VALUE
+                : Math.max(0, widthSize - horizontalPadding);
         int spacing = dp(ITEM_SPACING_DP);
         int lineSpacing = dp(LINE_SPACING_DP);
 
         int usedWidth = 0;
         int rowHeight = 0;
+        int maxRowWidth = 0;
         int totalHeight = getPaddingTop() + getPaddingBottom();
 
         for (int i = 0; i < getChildCount(); i++) {
@@ -44,10 +47,10 @@ public class ChipFlowLayout extends ViewGroup {
             if (child.getVisibility() == GONE) {
                 continue;
             }
-            measureChild(child, widthMeasureSpec, heightMeasureSpec);
+            measureChildInLine(child, widthMeasureSpec, heightMeasureSpec, maxLineWidth);
             int w = child.getMeasuredWidth();
-            if (usedWidth > 0 && usedWidth + spacing + w > maxLineWidth) {
-                // 折行：累计已完成的行高
+            if (usedWidth > 0 && (long) usedWidth + spacing + w > maxLineWidth) {
+                maxRowWidth = Math.max(maxRowWidth, usedWidth);
                 totalHeight += rowHeight + lineSpacing;
                 usedWidth = 0;
                 rowHeight = 0;
@@ -58,14 +61,32 @@ public class ChipFlowLayout extends ViewGroup {
             usedWidth += w;
             rowHeight = Math.max(rowHeight, child.getMeasuredHeight());
         }
+        maxRowWidth = Math.max(maxRowWidth, usedWidth);
         totalHeight += rowHeight;
 
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), totalHeight);
+        int desiredWidth = maxRowWidth + horizontalPadding;
+        int measuredWidth = widthMode == MeasureSpec.UNSPECIFIED
+                ? Math.max(desiredWidth, getSuggestedMinimumWidth())
+                : resolveSize(Math.max(desiredWidth, getSuggestedMinimumWidth()), widthMeasureSpec);
+        int measuredHeight = resolveSize(
+                Math.max(totalHeight, getSuggestedMinimumHeight()), heightMeasureSpec);
+        setMeasuredDimension(measuredWidth, measuredHeight);
+    }
+
+    /** 先按父约束测量；超宽时以整行宽度为上限、放开高度重测，让文本换行而不被裁切。 */
+    private void measureChildInLine(View child, int widthMeasureSpec, int heightMeasureSpec,
+            int maxLineWidth) {
+        measureChild(child, widthMeasureSpec, heightMeasureSpec);
+        if (child.getMeasuredWidth() > maxLineWidth) {
+            int childWidthSpec = MeasureSpec.makeMeasureSpec(maxLineWidth, MeasureSpec.EXACTLY);
+            int childHeightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            child.measure(childWidthSpec, childHeightSpec);
+        }
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        int maxLineWidth = r - l - getPaddingLeft() - getPaddingRight();
+        int maxLineWidth = Math.max(0, r - l - getPaddingLeft() - getPaddingRight());
         int spacing = dp(ITEM_SPACING_DP);
         int lineSpacing = dp(LINE_SPACING_DP);
 
@@ -79,9 +100,9 @@ public class ChipFlowLayout extends ViewGroup {
             if (child.getVisibility() == GONE) {
                 continue;
             }
-            int w = child.getMeasuredWidth();
+            int w = Math.min(child.getMeasuredWidth(), maxLineWidth);
             int h = child.getMeasuredHeight();
-            if (usedWidth > 0 && usedWidth + spacing + w > maxLineWidth) {
+            if (usedWidth > 0 && (long) usedWidth + spacing + w > maxLineWidth) {
                 x = getPaddingLeft();
                 y += rowHeight + lineSpacing;
                 usedWidth = 0;
@@ -96,7 +117,6 @@ public class ChipFlowLayout extends ViewGroup {
         }
     }
 
-    /** dp → px */
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }

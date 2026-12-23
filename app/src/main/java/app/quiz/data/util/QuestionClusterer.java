@@ -4,9 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/**
- * 确定性的余弦距离 K-means（k-means++ 初始化）；由导入后 / 启动补算的语义向量任务调用。
- */
+/** 确定性余弦距离 K-means（k-means++ 初始化）；由导入后 / 启动补算的语义向量任务调用。 */
 public final class QuestionClusterer {
     private static final int MAX_ITERATIONS = 24;
     /** 固定随机种子：k-means++ 抽样必须可复现，保证同一批向量每次聚类结果一致。 */

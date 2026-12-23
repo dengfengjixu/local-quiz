@@ -22,10 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 端侧语义向量：LiteRT 运行 bge 中文小模型，输入题干 + 选项，输出 CLS 向量并 L2 归一化。
- *
- * 模型 / 词表 / 配置均来自 assets/ai/，缺失或推理异常时 {@link #embed} 返回 null，
- * 由调用方决定回退策略；本类只应由入库后的向量生成任务调用，复习链路不得实时调用。
+ * 端侧语义向量：LiteRT 运行 bge 中文小模型，输入题干+选项，输出 CLS 向量并 L2 归一化。
+ * 资源来自 assets/ai/；缺失或推理异常时 {@link #embed} 返回 null，由调用方回退。
+ * 只应由入库后的向量生成任务调用，复习链路不得实时调用。
  */
 public final class TextEmbedder {
     private static final String TAG = "TextEmbedder";
@@ -69,9 +68,7 @@ public final class TextEmbedder {
         this.output = new float[1][Math.max(1, dimensions)];
     }
 
-    /**
-     * 创建实例：模型不可用时返回仅带哈希兜底能力的实例，不抛异常。
-     */
+    /** 创建实例；模型不可用时返回仅带哈希兜底能力的实例，不抛异常。 */
     public static TextEmbedder create(Context context) {
         if (context == null) {
             return new TextEmbedder(null, null, null, 0, 0, new int[] { 0, 1, 2 });
@@ -148,11 +145,7 @@ public final class TextEmbedder {
         return modelAvailable ? dimensions : TextVectorizer.DIMENSIONS;
     }
 
-    /**
-     * 生成题干语义向量（题干 + 选项合并入模型，输出 L2 归一化）。
-     *
-     * @return 单位向量；模型不可用或推理失败时返回 null
-     */
+    /** 生成题干+选项语义向量（L2 归一化）；模型不可用或推理失败返回 null。 */
     public float[] embed(String content, String options) {
         if (!modelAvailable || inferenceFailed) {
             return null;

@@ -18,7 +18,6 @@ import java.util.Map;
 
 /** 单文件进度备份 version=1：小写下划线字段、连错与错题本拆分、默认值省略、版本校验。 */
 public class ProgressBackupTest {
-
     private static ProgressBackup.Question question(String id, boolean seq, boolean weighted,
             int wrongStreak, boolean inWrongBook, String statsJson) {
         ProgressBackup.Question question = new ProgressBackup.Question();

@@ -15,18 +15,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 /**
- * 轻量自绘快速滚动条（背题页长列表）。
- * <p>
- * 替代 RecyclerView 原生 fastScroll：原生句柄仅 4dp×24dp，触摸热区约等于句柄宽度，
- * 万题列表下几乎无法捏住拖动。本实现：
- * <ul>
- * <li>View 本身即 24dp 宽全高触摸条带，落指即拖，无需瞄准细柄；</li>
- * <li>拖动跟手：手指 y 按比例直接映射列表位置（scrollToPositionWithOffset 逐帧即时跟随）；</li>
- * <li>拖动时显示「x / 总数」气泡辅助定位；滚动或拖动后静止 1.2s 自动淡出，不打断阅读。</li>
- * </ul>
+ * 自绘快速滚动条（背题页长列表，替代原生 4dp×24dp 细柄）：View 本身即全高触摸条带，
+ * 手指 y 线性映射列表位置，拖动时显示「x / 总数」气泡，静止 1.2s 自动淡出。
  */
 public class FastScrollBar extends View {
-
     private static final float THUMB_WIDTH_DP = 6f;
     private static final float THUMB_WIDTH_DRAG_DP = 10f;
     private static final float THUMB_HEIGHT_DP = 48f;

@@ -13,7 +13,6 @@ import static org.junit.Assert.assertTrue;
  * 用户输入只能作为带引号的 FTS5 字面量出现在查询表达式中，且整体通过参数绑定执行。
  */
 public class SqlInjectionGuardTest {
-
     private static final String[] PAYLOADS = {
             "' OR 1=1 --",
             "\" OR 1=1 --",

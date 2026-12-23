@@ -1,14 +1,10 @@
 package app.quiz.data.ai;
 
 /**
- * 端侧 AI 权重纯数学逻辑：与 Android / TFLite 解耦，可在 JVM 单测中直接验证。
- *
- * 模型输出 logit z，本地在线学习只校准两个参数：
- *   p = sigmoid(a * z + b)
- * 其中 a 控制模型置信度、b 修正个人整体答题倾向。
+ * 端侧 AI 权重纯数学逻辑（与 Android / TFLite 解耦，可 JVM 单测）。
+ * p = sigmoid(a·z + b)：a 控制置信度、b 修正个人整体答题倾向。
  */
 public final class AiWeightMath {
-
     public static final double MIN_WEIGHT = 0.05;
     public static final double MAX_WEIGHT = 1.0;
 
@@ -63,10 +59,7 @@ public final class AiWeightMath {
         return Math.min(MAX_AI_BLEND, MAX_AI_BLEND * samples / BLEND_RAMP_SAMPLES);
     }
 
-    /**
-     * 融合 FSRS 权重与 AI 权重。
-     * AI 权重非法时直接返回 FSRS 权重；结果为连续值，仅钳制到 [0.05, 1.0]，不做小数位量化。
-     */
+    /** 融合 FSRS 与 AI 权重；AI 权重非法返回 FSRS；结果连续，仅钳制到 [0.05, 1.0]，不做小数位量化。 */
     public static double blend(double fsrsWeight, double aiWeight, int samples) {
         double base = Double.isFinite(fsrsWeight)
                 ? clamp(fsrsWeight, MIN_WEIGHT, MAX_WEIGHT)
@@ -79,11 +72,7 @@ public final class AiWeightMath {
         return clamp(blended, MIN_WEIGHT, MAX_WEIGHT);
     }
 
-    /**
-     * 用一条真实答题结果更新校准参数（逻辑回归 SGD）。
-     *
-     * @return 新参数 {a, b}
-     */
+    /** 用一条答题结果更新校准参数（逻辑回归 SGD），返回 {a, b}。 */
     public static double[] updateCalibration(double a, double b, double z,
             boolean correct, int samples) {
         double safeA = Double.isFinite(a) ? clamp(a, CAL_A_MIN, CAL_A_MAX) : 1.0;
@@ -105,11 +94,8 @@ public final class AiWeightMath {
     }
 
     /**
-     * 个性化打分：模型 logit 经 a 缩放后，叠加个人偏置 b、组偏置与 9 维特征权重。
-     *
-     * <pre>score = a·z + b + g(group) + Σ w_i·x_i</pre>
-     *
-     * 特征权重与组偏置初始为 0，此时与原实现（a·z + b）完全等价。
+     * 个性化打分：score = a·z + b + g(group) + Σ w_i·x_i；
+     * 特征权重与组偏置初始为 0，此时等价于 a·z + b。
      */
     public static double score(double a, double b, double groupBias, double[] featureWeights,
             float[] features, double logit) {
@@ -146,10 +132,8 @@ public final class AiWeightMath {
     }
 
     /**
-     * 用一条真实答题结果更新个性化参数（逻辑回归 SGD）。
-     *
-     * 同时更新 a / b / 组偏置与 9 维特征权重；权重带 L2 收缩，
-     * 小样本阶段不会大幅偏移，样本越多步长越小。
+     * 用一条答题结果更新个性化参数（逻辑回归 SGD）：a / b / 组偏置 / 9 维特征权重；
+     * 权重带 L2 收缩，样本越多步长越小。
      */
     public static Calibration updatePersonalization(double a, double b, double groupBias,
             double[] featureWeights, double logit, float[] features, boolean correct,
@@ -183,5 +167,4 @@ public final class AiWeightMath {
         }
         return new Calibration(nextA, nextB, nextG, weights);
     }
-
 }

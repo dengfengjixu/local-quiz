@@ -26,7 +26,6 @@ import java.nio.charset.StandardCharsets;
  * 仅在 instrumentation 测试中调用，不再进入应用启动流程。
  */
 public final class SelfTestRunner {
-
     private static final String TAG = "SelfTest";
     static final String MARKER_FILE = "run_self_test";
     static final String REPORT_FILE = "self_test_report.json";

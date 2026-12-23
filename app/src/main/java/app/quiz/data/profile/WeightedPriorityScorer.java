@@ -10,22 +10,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 章节顺序练习完成后的综合出题评分（纯 JVM，不依赖 Android / Room）。
- *
- * 在纯遗忘紧迫度与端侧 AI 融合权重的基础上，叠加以章节为范围的稳健相对时间排序与掌握度：
- * <pre>
- * u_q = 0.50 × 时间遗忘因子 + 0.50 × 掌握度因子
- * </pre>
- * <ul>
- *   <li>时间遗忘因子：按章节内题目的 FSRS+AI 权重做百分位排名归一后映射到 [0.50, 1.00]，
- *       避免绝对间隔把第一天拉满、最后一天压到最低，也降低单个离群题对整体区间的影响；</li>
- *   <li>掌握度因子：0.75 × 正确率缺口 + 0.25 × 连错惩罚（连错 3 次封顶），
- *       累计正确率来自 answeredTotal / correctTotal，无样本时退回中性或 FSRS 难度代理。</li>
- * </ul>
- * 无任何差异时时间因子取中性值，仅由掌握度区分题目。
+ * 章节顺序练习完成后的综合出题评分（纯 JVM）。
+ * u_q = 0.50 × 时间遗忘因子 + 0.50 × 掌握度因子：
+ * 时间因子按章节内 FSRS+AI 权重百分位排名归一后映射到 [0.50, 1.00]（抗离群）；
+ * 掌握度因子 = 0.75 × 正确率缺口 + 0.25 × 连错惩罚（连错 3 次封顶）。
+ * 无差异时时间因子取中性值，仅由掌握度区分。
  */
 public final class WeightedPriorityScorer {
-
     /** 时间遗忘因子在综合评分中的权重。 */
     static final double TIME_WEIGHT = 0.50;
     /** 掌握度因子在综合评分中的权重。 */
@@ -48,10 +39,7 @@ public final class WeightedPriorityScorer {
     private WeightedPriorityScorer() {
     }
 
-    /**
-     * 计算章节内每道题的综合紧迫度，返回按输入顺序排列的 id → [0.05, 1.0] 映射。
-     * 空输入或无效条目会被跳过；任何异常值回退为最高紧迫度，保证方向安全。
-     */
+    /** 计算章节内每题综合紧迫度，返回按输入顺序排列的 id→[0.05,1.0] 映射；异常值回退最高紧迫度。 */
     public static Map<String, Double> score(List<UserProfile.Entry> entries, BaseUrgency base) {
         Map<String, Double> out = new LinkedHashMap<>();
         if (entries == null || entries.isEmpty()) {
@@ -91,8 +79,8 @@ public final class WeightedPriorityScorer {
     }
 
     /**
-     * 百分位排名归一（0~1，并列取平均排名）：相比 min-max 不易被单个离群权重拉伸整体区间。
-     * 全部相等或只有一个样本时返回中性值 0.5。
+     * 百分位排名归一（0~1，并列取平均排名）；相比 min-max 不易被离群值拉伸，
+     * 全部相等或单样本返回中性值 0.5。
      */
     private static double[] rankNormalize(List<Double> values) {
         int n = values.size();

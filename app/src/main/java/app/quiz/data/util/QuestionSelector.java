@@ -7,27 +7,21 @@ import java.util.Random;
 
 /**
  * 选题器：Fisher-Yates 洗牌 + Fenwick Tree 加权抽样。
- * 权重由调用方传入（当前为章节综合评分 / 一类题画像换算后的连续权重），
- * 权重越高越优先被抽到；仅负责按权重抽样，不参与权重计算。
+ * 权重由调用方传入，越高越优先；本类不参与权重计算。
  */
 public final class QuestionSelector {
-
     private static final Random RNG = new Random();
 
     private QuestionSelector() {
     }
 
-    /** Fisher-Yates 全量洗牌（随机练习顺序） */
     public static List<String> shuffle(List<String> ids) {
         List<String> out = new ArrayList<>(ids);
         Collections.shuffle(out, RNG);
         return out;
     }
 
-    /**
-     * 使用调用方已经计算好的权重（例如 FSRS + 端侧 AI 融合权重）做不放回抽样。
-     * 权重数量不足、为空或非法时按 1.0 兜底。
-     */
+    /** 按调用方权重不放回抽样；权重缺失或非法按 1.0 兜底。 */
     public static List<String> selectByWeights(List<String> ids, List<Double> precomputedWeights,
             int count) {
         int n = ids == null ? 0 : ids.size();

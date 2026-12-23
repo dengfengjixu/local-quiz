@@ -24,7 +24,6 @@ import java.nio.charset.StandardCharsets;
  */
 @RunWith(AndroidJUnit4.class)
 public class SelfTestInstrumentedTest {
-
     @Test
     public void runSelfSmokeTestWhenMarkerPresent() throws Exception {
         Context ctx = ApplicationProvider.getApplicationContext();

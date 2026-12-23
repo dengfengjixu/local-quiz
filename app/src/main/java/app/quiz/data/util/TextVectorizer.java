@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 零模型依赖的本地文本向量：英文词/字符 bigram 与 CJK 单字/bigram 经特征哈希后 L2 归一化。
- * 计算只应由入库后的后台任务调用，不得在复习或搜索时实时执行。
+ * 零模型依赖的本地文本向量：英文词/字符 bigram 与 CJK 单字/bigram 特征哈希后 L2 归一化。
+ * 只应在入库后的后台任务调用，不得在复习或搜索时实时执行。
  */
 public final class TextVectorizer {
     public static final int DIMENSIONS = 128;

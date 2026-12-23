@@ -12,7 +12,6 @@ import app.quiz.data.entity.QuizSessionResultEntity;
 /** 答题会话 DAO：会话头（题库×模式×章节范围）+ 逐题结果。 */
 @Dao
 public interface QuizSessionDao {
-
     @Upsert
     void upsert(QuizSessionEntity entity);
 

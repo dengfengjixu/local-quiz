@@ -5,10 +5,8 @@ import androidx.room3.Query;
 import androidx.room3.Upsert;
 import app.quiz.data.entity.ProgressEntity;
 
-
 @Dao
 public interface ProgressDao {
-
     @Upsert
     void upsert(ProgressEntity progress);
 

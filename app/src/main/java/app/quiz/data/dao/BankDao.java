@@ -4,13 +4,11 @@ import androidx.room3.Dao;
 import androidx.room3.Query;
 import androidx.room3.Upsert;
 
-
 import java.util.List;
 import app.quiz.data.entity.BankEntity;
 
 @Dao
 public interface BankDao {
-
     /** 使用 Upsert（而非 REPLACE 的删后插入），避免触发子表外键级联删除。 */
     @Upsert
     void upsert(BankEntity bank);
