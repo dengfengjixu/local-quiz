@@ -41,11 +41,11 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/platforms" 2>/dev/null || true
 
-      # ③ 解码签名文件（放在打包之前；路径相对仓库根目录，与 build.gradle 的 rootProject.file 对齐）
+      # 解码签名文件（放在打包之前；路径相对仓库根目录，与 build.gradle 的 rootProject.file 对齐）
       - name: 解码 Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.jks
 
-      # ④ 改为打签名 Release 包，密码走环境变量
+      # 改为打签名 Release 包，密码走环境变量
       - name: 打包签名 APK
         env:
           KEYSTORE_PATH: release.jks
@@ -56,16 +56,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
-      # ⑤ 上传路径从 debug 改为 release
+      # 上传路径从 debug 改为 release
       - name: 上传 APK
         uses: actions/upload-artifact@v7
         with:
           name: apk-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
-      # ⑥ 发布到 GitHub Releases：推送 v* tag 自动发布，或手动触发时填写 release_tag
+      # 发布到 GitHub Releases：推送 v* tag 自动发布，或手动触发时填写 release_tag
       - name: 发布到 GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:

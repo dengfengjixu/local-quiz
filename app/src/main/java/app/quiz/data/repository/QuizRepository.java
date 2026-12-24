@@ -43,6 +43,8 @@ import java.util.Set;
  */
 public final class QuizRepository {
     private static final String PROGRESS_USER_ID = "current_user";
+    /** IN 查询分批大小，避开旧版 SQLite 单语句绑定变量上限（约 999）。 */
+    private static final int QUERY_BATCH = 500;
 
     private final BankDao bankDao;
     private final QuestionDao questionDao;
@@ -353,14 +355,30 @@ public final class QuizRepository {
 
     /** 章节错题练习；chapter：null=不限，空串=默认章节。 */
     public QuestionSequence startWrongQuiz(String bankId, String chapter) {
+        WrongSet wrong = loadWrongSet(bankId, chapter);
+        return wrong.ids.isEmpty()
+                ? QuestionSequence.empty(wrong.emptyReason)
+                : QuestionSequence.of(QuestionSelector.shuffle(wrong.ids));
+    }
+
+    /**
+     * 当前错题本中可练习的题目 ID（chapter：null=整库，空串=默认章节），保持查询顺序不洗牌。
+     * 供答题页恢复旧会话前与最新错题集合对账，避免旧快照漏掉新增错题。
+     */
+    public List<String> currentWrongQuestionIds(String bankId, String chapter) {
+        return new ArrayList<>(loadWrongSet(bankId, chapter).ids);
+    }
+
+    /** 装载错题集合：ids 为章节过滤后的可练题目，emptyReason 标注空集合原因码。 */
+    private WrongSet loadWrongSet(String bankId, String chapter) {
         List<String> wrongIds = questionProgressDao.getWrongQuestionIds(bankId);
         if (wrongIds == null || wrongIds.isEmpty()) {
-            return QuestionSequence.empty(QuestionSequence.REASON_WRONG_NONE);
+            return new WrongSet(new ArrayList<>(), QuestionSequence.REASON_WRONG_NONE);
         }
 
-        List<QuestionEntity> wrongQuestions = questionDao.getByIdsInBank(bankId, wrongIds);
-        if (wrongQuestions == null || wrongQuestions.isEmpty()) {
-            return QuestionSequence.empty(QuestionSequence.REASON_WRONG_DATA_ERROR);
+        List<QuestionEntity> wrongQuestions = loadQuestionsByIdsChunked(bankId, wrongIds);
+        if (wrongQuestions.isEmpty()) {
+            return new WrongSet(new ArrayList<>(), QuestionSequence.REASON_WRONG_DATA_ERROR);
         }
 
         List<String> validIds = new ArrayList<>(wrongQuestions.size());
@@ -377,9 +395,33 @@ public final class QuizRepository {
             }
         }
         if (validIds.isEmpty()) {
-            return QuestionSequence.empty(QuestionSequence.REASON_WRONG_CHAPTER_NONE);
+            return new WrongSet(validIds, QuestionSequence.REASON_WRONG_CHAPTER_NONE);
         }
-        return QuestionSequence.of(QuestionSelector.shuffle(validIds));
+        return new WrongSet(validIds, "");
+    }
+
+    /** 分批按 ID 取题并合并结果，避免大错题集合触发 IN 绑定变量上限。 */
+    private List<QuestionEntity> loadQuestionsByIdsChunked(String bankId, List<String> ids) {
+        List<QuestionEntity> out = new ArrayList<>(ids.size());
+        for (int i = 0; i < ids.size(); i += QUERY_BATCH) {
+            List<String> chunk = ids.subList(i, Math.min(i + QUERY_BATCH, ids.size()));
+            List<QuestionEntity> part = questionDao.getByIdsInBank(bankId, chunk);
+            if (part != null) {
+                out.addAll(part);
+            }
+        }
+        return out;
+    }
+
+    /** 错题集合装载结果。 */
+    private static final class WrongSet {
+        final List<String> ids;
+        final String emptyReason;
+
+        WrongSet(List<String> ids, String emptyReason) {
+            this.ids = ids;
+            this.emptyReason = emptyReason;
+        }
     }
 
     /** 章节题目 ID 序列；chapter：null=不限，空串=默认章节。 */

@@ -19,6 +19,7 @@ import app.quiz.model.SubmitResult;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -198,8 +199,9 @@ public class QuizViewModel extends ViewModel {
     }
 
     /**
-     * 恢复上次未完成的会话：题目详情须全部可加载，顺序练习会话还须与当前章节完整序列一致，
-     * 否则返回 false 由调用方清档重来。
+     * 恢复上次未完成的会话：题目详情须全部可加载；顺序练习会话还须与当前章节完整序列一致；
+     * 错题练习会话须与当前错题集合一致（期间新增错题或答对移出都会使旧快照过期），
+     * 否则返回 false 由调用方清档重来，避免错题本漏题或残留已掌握题目。
      */
     private boolean restoreSavedSession(String quizMode, String effectiveBankId,
             ProgressRepository.QuizSession saved, String chapterFilter) {
@@ -209,9 +211,24 @@ public class QuizViewModel extends ViewModel {
             if (!currentIds.equals(saved.ids)) {
                 return false;
             }
+        } else if (QuizMode.WRONG.equals(quizMode)
+                && !sameIdSet(quizRepository.currentWrongQuestionIds(
+                        effectiveBankId, chapterFilter), saved.ids)) {
+            return false;
         }
         return applySession(quizMode, effectiveBankId, saved.ids, saved.index, saved.results,
                 chapterFilter);
+    }
+
+    /** 两个题目 ID 集合是否一致；错题会话顺序经过洗牌，须无序比较。 */
+    static boolean sameIdSet(List<String> a, List<String> b) {
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null || a.size() != b.size()) {
+            return false;
+        }
+        return new HashSet<>(a).equals(new HashSet<>(b));
     }
 
     /** 装配会话（题目详情 / 位置 / 本轮对错）并渲染；ids 中有题目失效时返回 false。restoredResults 新会话传 null */

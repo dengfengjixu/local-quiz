@@ -97,9 +97,9 @@ public class QuestionNormalizerTest {
         // 旧 12 位 ID 不再接受
         assertNull(QuestionNormalizer.normalizeStableId("Ab12Cd34Ef56"));
         assertNull(QuestionNormalizer.normalizeStableId("0123456789ab"));
-        // 必须字母 + 数字混合，纯字母或纯数字均不合法
-        assertNull(QuestionNormalizer.normalizeStableId("AbCdEfGh"));
-        assertNull(QuestionNormalizer.normalizeStableId("01234567"));
+        // 8 位字母数字即可，纯字母或纯数字同样合法
+        assertEquals("AbCdEfGh", QuestionNormalizer.normalizeStableId("AbCdEfGh"));
+        assertEquals("01234567", QuestionNormalizer.normalizeStableId("01234567"));
     }
 
     private static String repeat(char c, int count) {
