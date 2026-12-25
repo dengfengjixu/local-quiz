@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import app.quiz.R;
+
 import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -81,7 +83,7 @@ public final class QuestionImageLoader {
         fullImage.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         fullImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        fullImage.setContentDescription("题干图片，点击关闭");
+        fullImage.setContentDescription(context.getString(R.string.question_image_close_desc));
         fullImage.setOnClickListener(v -> dialog.dismiss());
         dialog.setContentView(fullImage);
         dialog.show();

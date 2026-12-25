@@ -86,10 +86,7 @@ public final class BackupRepository {
     /** 按 manifest uuid 导入：命中则合并，未命中则新建；缺 uuid 或同内容但 uuid 不一致时拒绝。 */
     public ImportResult importOrMergeBankPackage(BankPackageData data, String overrideName)
             throws Exception {
-        String uuid = BankUuids.normalize(data.imagePackage.manifest.uuid);
-        if (uuid == null) {
-            throw new IllegalArgumentException("题库包 manifest.json 缺少有效 uuid");
-        }
+        String uuid = BankUuids.requireUuidV4(data.imagePackage.manifest.uuid);
         BankEntity target = bankRepository.getBankByUuid(uuid);
         if (target == null) {
             BankEntity sameContent = bankRepository.findBankByContent(data.questionsJson);

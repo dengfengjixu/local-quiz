@@ -1,6 +1,7 @@
 package app.quiz.data.util;
 
 import android.icu.text.Transliterator;
+import android.os.Build;
 import android.util.Log;
 
 import app.quiz.data.entity.QuestionEntity;
@@ -169,6 +170,9 @@ public final class PinyinSearchIndex {
     /** Han-Latin 输出音节+空格，按非字母数字切分后拼接全拼与首字母。 */
     private static void appendLatin(Transliterator t, String text,
             StringBuilder full, StringBuilder initials) {
+        // Transliterator#transliterate 为 API 29；低版本不构建拼音索引（t 仅可能来自 API 29+ 解析）
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
+            return;
         String latin;
         try {
             latin = t.transliterate(text);
@@ -200,6 +204,11 @@ public final class PinyinSearchIndex {
     private static Transliterator transliterator() {
         if (!transliteratorResolved) {
             transliteratorResolved = true;
+            // Transliterator#getInstance 为 API 29；低版本直接禁用，避免依赖 NoSuchMethodError 兜底
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                Log.i(TAG, "pinyin index requires API 29+, disabled on this device");
+                return null;
+            }
             for (String id : TRANSLITERATOR_IDS) {
                 try {
                     Transliterator t = Transliterator.getInstance(id);

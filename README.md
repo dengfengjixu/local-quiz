@@ -26,6 +26,7 @@ manifest.json  # 必填：明文清单，位于包根目录
 ```
 
 - `manifest_version` 必须为 `1`；`name`、`uuid` 必填，
+- `uuid` 必须是 RFC 9562 标准 UUIDv4 文本：36 位 `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`（大小写均可，导入后统一转为小写存储），可用 `java.util.UUID.randomUUID()` 或任意 UUIDv4 生成器一次性生成并长期保持不变；非 UUIDv4 的包会被拒绝导入
 - `uuid` 是题库的稳定标识：相同 `uuid` 再次导入会按合并处理（只追加新题，保留已有进度）；换 `uuid` 会被视为新题库。
 - `version`、`description` 仅作说明用途；题目文件固定为 `questions.json`，图片目录固定为 `images/`，不再支持 `path` / `images` 字段
 

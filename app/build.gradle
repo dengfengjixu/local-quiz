@@ -16,10 +16,12 @@ android {
 
     defaultConfig {
         applicationId 'app.quiz'
-        minSdk 30
+        // 下限 26：代码使用 String.join / Map.getOrDefault / java.nio.file 等 API 26 接口；
+        // Room3 与 sqlite-bundled 2.7.1 自身下限为 23，26 可零 desugaring 兼容 Android 8.0+
+        minSdk 26
         targetSdk 37
-        versionCode 5
-        versionName '1.0.4'
+        versionCode 6
+        versionName '1.0.5'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

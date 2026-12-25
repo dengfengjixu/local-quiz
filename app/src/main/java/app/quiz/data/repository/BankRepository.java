@@ -66,10 +66,7 @@ public final class BankRepository {
         if (bankDao.getById(bankId) != null) {
             throw new IllegalArgumentException("相同内容的题库已存在");
         }
-        String normalizedUuid = BankUuids.normalize(uuid);
-        if (normalizedUuid == null) {
-            throw new IllegalArgumentException("题库必须包含 uuid");
-        }
+        String normalizedUuid = BankUuids.requireUuidV4(uuid);
         if (bankDao.getByUuid(normalizedUuid) != null) {
             throw new IllegalArgumentException("相同 uuid 的题库已存在");
         }

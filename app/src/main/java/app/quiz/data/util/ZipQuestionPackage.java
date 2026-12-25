@@ -126,6 +126,10 @@ public final class ZipQuestionPackage {
         if (manifest.uuid == null) {
             throw new IOException("题库包 manifest.json 缺少 uuid");
         }
+        if (!BankUuids.isValidUuidV4(manifest.uuid)) {
+            throw new IOException("题库包 manifest.json 的 uuid 必须为标准 UUIDv4"
+                    + "（xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx）");
+        }
         if (manifest.hasLegacyPathFields) {
             throw new IOException("题库包 manifest.json 包含不支持的字段：path / images");
         }

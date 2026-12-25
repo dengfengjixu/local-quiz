@@ -15,12 +15,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 public class ZipQuestionPackageTest {
+    private static final String VALID_UUID = "3f8a1c2e-6b4d-4f7a-9e21-7c5d0a9b3e64";
     private static final String VALID_MANIFEST =
-            "{\"manifest_version\":1,\"name\":\"我的题库\",\"uuid\":\"u-1\"}";
+            "{\"manifest_version\":1,\"name\":\"我的题库\",\"uuid\":\"" + VALID_UUID + "\"}";
     private static final String QUESTION_JSON =
             "[{\"id\":\"q1\",\"type\":\"single\",\"stem\":\"s\",\"options\":[\"a\"],\"answer\":[\"a\"]}]";
 
@@ -64,7 +66,7 @@ public class ZipQuestionPackageTest {
         assertNotNull(p.questionsJson);
         assertNotNull(p.manifest);
         assertEquals(Integer.valueOf(1), p.manifest.manifestVersion);
-        assertEquals("u-1", p.manifest.uuid);
+        assertEquals(VALID_UUID, p.manifest.uuid);
         assertEquals("我的题库", p.manifest.name);
         assertEquals(1, p.images.size());
         assertTrue(p.images.containsKey("images/q1.png"));
@@ -108,7 +110,7 @@ public class ZipQuestionPackageTest {
     @Test
     public void rejectsManifestWithLegacyPathAndImagesFields() throws Exception {
         // 旧规范 path / images 字段已不再支持，出现即整包拒绝
-        String manifest = "{\"manifest_version\":1,\"name\":\"我的题库\",\"uuid\":\"u-1\","
+        String manifest = "{\"manifest_version\":1,\"name\":\"我的题库\",\"uuid\":\"" + VALID_UUID + "\","
                 + "\"path\":\"other.json\",\"images\":\"pics\"}";
         try {
             ZipQuestionPackage.parse(buildQuestionZip(QUESTION_JSON, manifest));
@@ -121,7 +123,7 @@ public class ZipQuestionPackageTest {
     @Test
     public void rejectsWhenManifestVersionUnsupported() throws Exception {
         byte[] zip = buildQuestionZip(QUESTION_JSON,
-                "{\"manifest_version\":2,\"name\":\"题库A\",\"uuid\":\"u-1\"}");
+                "{\"manifest_version\":2,\"name\":\"题库A\",\"uuid\":\"" + VALID_UUID + "\"}");
         try {
             ZipQuestionPackage.parse(zip);
             fail("expected IOException");
@@ -177,9 +179,30 @@ public class ZipQuestionPackageTest {
     }
 
     @Test
+    public void rejectsWhenUuidNotV4() throws Exception {
+        byte[] zip = buildQuestionZip(QUESTION_JSON,
+                "{\"manifest_version\":1,\"name\":\"题库A\",\"uuid\":\"u-1\"}");
+        try {
+            ZipQuestionPackage.parse(zip);
+            fail("expected IOException");
+        } catch (IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("UUIDv4"));
+        }
+    }
+
+    @Test
+    public void acceptsUppercaseUuidV4() throws Exception {
+        String upper = VALID_UUID.toUpperCase(Locale.ROOT);
+        byte[] zip = buildQuestionZip(QUESTION_JSON,
+                "{\"manifest_version\":1,\"name\":\"题库A\",\"uuid\":\"" + upper + "\"}");
+        ZipQuestionPackage parsed = ZipQuestionPackage.parse(zip);
+        assertEquals(upper, parsed.manifest.uuid);
+    }
+
+    @Test
     public void rejectsWhenNameMissing() throws Exception {
         byte[] zip = buildQuestionZip(QUESTION_JSON,
-                "{\"manifest_version\":1,\"uuid\":\"u-1\"}");
+                "{\"manifest_version\":1,\"uuid\":\"" + VALID_UUID + "\"}");
         try {
             ZipQuestionPackage.parse(zip);
             fail("expected IOException");
